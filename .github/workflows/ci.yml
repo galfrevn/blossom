@@ -62,7 +62,7 @@ jobs:
             echo "scope=$scope"
             echo "typescript=$(matches "$affected" '^(adapters/|sdks/adapter$)')"
             echo "rust=$(matches "$affected" '^crates/')"
-            echo "plugins=$(matches "$(grep -v '^sdks/adapter$' <<< "$affected")" '^(plugins/|sdks/)')"
+            echo "plugins=$(matches "$(grep -v '^sdks/adapter$' <<< "$affected"; grep -E '^plugins/index\.json$' <<< "$changed" || true)" '^(plugins/|sdks/)')"
             echo "macos=$(matches "$changed" '^(apps/macos/|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|turbo\.json$|package\.json$|bun\.lock$|scripts/bootstrap\.sh$)')"
           } | tee -a "$GITHUB_OUTPUT"
 
@@ -157,6 +157,10 @@ jobs:
 
       - name: verify
         run: bunx turbo run lint build test --continue --filter='./plugins/*' --filter='./sdks/*' --filter='!@blossom/adapter' ${{ needs.changes.outputs.scope }}
+
+      - name: index
+        if: success() || failure()
+        run: cargo run --quiet --package blossom-harness --bin index -- --check
 
   macos:
     needs: changes
