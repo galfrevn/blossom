@@ -58,7 +58,7 @@ Use `bun install`, `bun run` and `bunx`. Never npm, npx, pnpm or yarn.
 | periphery | Unused Swift declarations | `apps/macos/package.json` |
 | lefthook | Git hooks | `lefthook.yml` |
 | commitlint | Commit message rules | `commitlint.config.ts` |
-| GitHub Actions | Continuous integration | `.github/workflows/ci.yml` |
+| GitHub Actions | Continuous integration: the product on macOS, the plugins on Linux | `.github/workflows/ci.yml`, `.github/workflows/plugins.yml` |
 
 swift-format comes with Xcode and is called through `xcrun`. xcodegen and periphery come from Homebrew, cargo-machete from `cargo install`; `bun run bootstrap` installs all three.
 

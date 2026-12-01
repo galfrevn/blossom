@@ -82,4 +82,6 @@ Claude Code has its own hook in `.claude/settings.json`: after every file edit i
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on a macOS runner for every push to `main` and every pull request: install, bootstrap, then `turbo run generate lint build test`. It is the same pipeline as on a laptop, with no step that only exists in CI. A pull request merges once it is green.
+`.github/workflows/ci.yml` runs on a macOS runner for every push to `main` and every pull request that changes more than plugins: install, bootstrap, then `turbo run generate lint build test` with the packages under `plugins/`, `@blossom/plugin` and `@blossom/template` left out. A pull request merges once it is green.
+
+`.github/workflows/plugins.yml` runs on `ubuntu-latest` when a change touches a plugin, the SDK, the harness, the template, the crates of the plugin host or the files every build reads. It runs the lint of the repository and checks every entry of `plugins/index.json` against the plugins, then `turbo run lint build test` inside the plugin group: with `--affected` for a pull request, so a change to one plugin checks that plugin and a change to the SDK, the harness or the host checks every plugin, and the whole group for a push to `main`. It installs the pinned toolchain and cargo-machete instead of running `bootstrap`, which needs macOS. The filters, the toolchain step and the choice of the base are the only steps that exist in CI and not on a laptop. Why, and what was rejected, is in [../decisions/workflows.md](../decisions/workflows.md).

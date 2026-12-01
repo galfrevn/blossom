@@ -32,7 +32,7 @@ Every claim says where it comes from:
 | `adapters/mock`, `adapters/actions` | As is, with Bun and `gh` | That `gh` behaves the same on the three systems is assumed. | assumed |
 | `adapters/claude`, `codex`, `gemini` | The TypeScript, not the hooks | Each hook is a POSIX shell command that runs `/bin/test` and `/usr/bin/curl` against `$HOME/Library/Application Support/Blossom/<agent>/socket`. Linux needs other paths; Windows needs commands for whatever shell each agent runs its hooks with, which was not researched. | code |
 | `sdks/plugin`, `plugins/tally` and every plugin | As is | A plugin is a WASM module without WASI. | code |
-| Tooling | Turbo and Bun | `scripts/bootstrap.sh` requires `rustup`, `brew` and `xcodebuild`; CI runs on a macOS runner. | code |
+| Tooling | Turbo and Bun | `scripts/bootstrap.sh` requires `rustup`, `brew` and `xcodebuild`; CI runs the product on a macOS runner, and builds and tests the plugins, their SDK and the harness on Linux, which builds the crates of the plugin host on the way. | code |
 
 ## What is macOS only
 

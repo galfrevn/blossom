@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+    paths:
+      - "**"
+      - "!plugins/**"
+      - "plugins/tally/**"
+      - "!sdks/template/**"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -30,4 +35,6 @@ jobs:
         run: bun run bootstrap
 
       - name: verify
-        run: bunx turbo run generate lint build test --continue --concurrency=100%
+        run: >-
+          bunx turbo run generate lint build test --continue --concurrency=100%
+          --filter='!./plugins/*' --filter='!@blossom/plugin' --filter='!@blossom/template'
