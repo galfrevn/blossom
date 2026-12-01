@@ -1,0 +1,17 @@
+name: rust
+description: installs the pinned rust toolchain, restores the cargo cache and installs cargo-machete
+
+runs:
+  using: composite
+  steps:
+    - name: toolchain
+      shell: bash
+      run: rustup toolchain install
+
+    - uses: Swatinem/rust-cache@v2
+      with:
+        cache-on-failure: true
+
+    - name: machete
+      shell: bash
+      run: command -v cargo-machete >/dev/null || cargo install cargo-machete --locked

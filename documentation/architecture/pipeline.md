@@ -82,4 +82,27 @@ Claude Code has its own hook in `.claude/settings.json`: after every file edit i
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on a macOS runner for every push to `main` and every pull request: install, bootstrap, then `turbo run generate lint build test`. It is the same pipeline as on a laptop, with no step that only exists in CI. A pull request merges once it is green.
+`.github/workflows/ci.yml` runs for every push to `main` and every pull request. It runs the same turbo tasks as a laptop, split into jobs so that each runs only where it must and only when the change can break it.
+
+| Job | Runner | Runs when | What it runs |
+|---|---|---|---|
+| `changes` | Linux | always | Decides which jobs below start and how much they run, and fails when an affected workspace belongs to none of them. |
+| `repository` | Linux | always | `@blossom/scripts#lint`: naming, oxlint, oxfmt, knip and `tsc` of the scripts, over the whole repository. |
+| `typescript` | macOS | an adapter or `sdks/adapter` is affected | `lint`, `build` and `test` of `adapters/*` and `sdks/adapter`. |
+| `rust` | Linux | a crate in `crates/` is affected | `lint`, `build` and `test` of every crate; of the bridge only `lint` and `test`, because its `build` is the xcframework. |
+| `plugins` | Linux | a plugin or a Rust SDK in `sdks/` is affected | `lint`, `build` and `test` of `plugins/*` and of every workspace in `sdks/` but `sdks/adapter`. |
+| `macos` | macOS | a file under `apps/macos/` or `crates/`, a Cargo or Bun manifest or lockfile, `rust-toolchain.toml`, `turbo.json` or `scripts/bootstrap.sh` changed | Every task of `@blossom/macos` and what it depends on: the bindings, the xcframework, the app, its tests, swift-format and periphery. |
+| `verify` | Linux | always | Fails if any job above failed or was cancelled. A job skipped because the change cannot break it counts as passed. This is the one check a pull request needs. |
+
+What "affected" means is turbo's: a workspace with a changed file, every workspace that depends on it, and every workspace when a file in `globalDependencies`, `turbo.json` or `bun.lock` changed. In a pull request the comparison is with the first parent of the merge commit GitHub tests, which is the tip of `main`, so a pull request is checked against what it would merge into. No build, lint or test reads a Markdown file, so a change made only of Markdown files, the `README.md` of a workspace included, starts only `repository`.
+
+Two cases run everything, every task executed again with `turbo --force`: a push to `main`, and a pull request that changes anything under `.github/`. `main` runs complete on every push because it is what every pull request is compared with and what seeds the caches they read; a push to `main` never cancels the run of the previous one. A pull request cancels its own run when a newer commit arrives.
+
+Two jobs need a Mac. `macos` builds the app. `typescript` tests adapters that only run on macOS, and two tests of the Claude Code adapter fail on Linux because the socket code of `sdks/adapter` relies on what macOS does: connecting to a file that is not a socket fails there with another error than a socket nobody listens on, and a removed file never hands its inode number to the next one. The job needs only Bun, so it takes a Mac for a minute or two. The Linux jobs do not run `bun run bootstrap`, which needs Homebrew and Xcode: they install the pinned toolchain with `rustup toolchain install` and cargo-machete with `cargo install`, through `.github/actions/rust`.
+
+Two caches keep repeated work out:
+
+- **Cargo.** `Swatinem/rust-cache` keeps the compiled dependencies and `~/.cargo`, one cache per job, keyed by the toolchain and the lockfiles. It is saved only when no cache with that key exists, so `main` seeds it and pull requests read it; a pull request that changes `Cargo.lock` saves one of its own. The crates of the workspace are always compiled.
+- **Turbo.** `.turbo/cache` is kept with `actions/cache` in the Rust, plugin and macOS jobs, so a task whose inputs did not change replays its log instead of running. That is what spares a pull request that does not touch the bridge the release build of the xcframework. Entries older than seven days are evicted. The app's own build, tests and lint are never cached, as on a laptop; Xcode's derived data is not cached either, since building the app takes well under a minute.
+
+`plugins` is the job a workflow of its own for the plugins replaces: once that workflow checks `plugins/*` and the Rust SDKs, the job and its entry in the `needs` of `verify` go, and `changes` keeps counting those workspaces as checked.

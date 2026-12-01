@@ -7,10 +7,160 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TURBO_SCM_BASE: HEAD^1
+  TURBO_CACHE_MAX_AGE: 7d
 
 jobs:
-  verify:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+      typescript: ${{ steps.scope.outputs.typescript }}
+      rust: ${{ steps.scope.outputs.rust }}
+      plugins: ${{ steps.scope.outputs.plugins }}
+      macos: ${{ steps.scope.outputs.macos }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: install
+        run: bun install --frozen-lockfile
+
+      - name: scope
+        id: scope
+        run: |
+          compared=$(git diff --name-only "$TURBO_SCM_BASE" HEAD)
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! grep -q '^\.github/' <<< "$compared"; then
+            scope=--affected
+            changed=$(grep -v '\.md$' <<< "$compared" || true)
+            if [ -n "$changed" ]; then
+              packages=$(bunx turbo ls --affected --output=json)
+            else
+              packages='{"packages":{"items":[]}}'
+            fi
+          else
+            scope=--force
+            changed=$(git ls-files)
+            packages=$(bunx turbo ls --output=json)
+          fi
+          affected=$(printf '%s' "$packages" | jq -r '.packages.items[].path')
+          unchecked=$(grep -Ev '^(adapters/|sdks/|crates/|plugins/|apps/macos$|scripts$|$)' <<< "$affected" || true)
+          if [ -n "$unchecked" ]; then
+            printf 'no job checks these workspaces:\n%s\n' "$unchecked" >&2
+            exit 1
+          fi
+          matches() { grep -Eq "$2" <<< "$1" && echo true || echo false; }
+          {
+            echo "scope=$scope"
+            echo "typescript=$(matches "$affected" '^(adapters/|sdks/adapter$)')"
+            echo "rust=$(matches "$affected" '^crates/')"
+            echo "plugins=$(matches "$(grep -v '^sdks/adapter$' <<< "$affected")" '^(plugins/|sdks/)')"
+            echo "macos=$(matches "$changed" '^(apps/macos/|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|turbo\.json$|package\.json$|bun\.lock$|scripts/bootstrap\.sh$)')"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  repository:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: install
+        run: bun install --frozen-lockfile
+
+      - name: lint
+        run: bunx turbo run lint --filter=@blossom/scripts
+
+  typescript:
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: install
+        run: bun install --frozen-lockfile
+
+      - name: verify
+        run: bunx turbo run lint build test --continue --filter='./adapters/*' --filter=./sdks/adapter ${{ needs.changes.outputs.scope }}
+
+  rust:
+    needs: changes
+    if: needs.changes.outputs.rust == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: ./.github/actions/rust
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: install
+        run: bun install --frozen-lockfile
+
+      - uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
+
+      - name: crates
+        run: bunx turbo run lint build test --continue --filter='./crates/*' --filter='!@blossom/bridge' ${{ needs.changes.outputs.scope }}
+
+      - name: bridge
+        if: success() || failure()
+        run: bunx turbo run lint test --continue --filter=@blossom/bridge ${{ needs.changes.outputs.scope }}
+
+  plugins:
+    needs: changes
+    if: needs.changes.outputs.plugins == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - uses: ./.github/actions/rust
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: install
+        run: bun install --frozen-lockfile
+
+      - uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
+
+      - name: verify
+        run: bunx turbo run lint build test --continue --filter='./plugins/*' --filter='./sdks/*' --filter='!@blossom/adapter' ${{ needs.changes.outputs.scope }}
+
+  macos:
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,5 +179,20 @@ jobs:
       - name: bootstrap
         run: bun run bootstrap
 
+      - uses: actions/cache@v4
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
+
       - name: verify
-        run: bunx turbo run generate lint build test --continue --concurrency=100%
+        run: bunx turbo run generate lint build test --continue --concurrency=100% --filter=@blossom/macos ${{ needs.changes.outputs.scope == '--force' && '--force' || '' }}
+
+  verify:
+    if: always()
+    needs: [changes, repository, typescript, rust, plugins, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: verify
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

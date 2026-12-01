@@ -97,7 +97,7 @@ The description answers four questions, so the next contributor needs no other c
 3. **How it was verified**: the commands run and, for anything visible, what was observed.
 4. **What is left open**: questions for the maintainer, follow-ups, anything you noticed and did not touch.
 
-CI runs the same checks on every pull request, see [architecture/pipeline.md](architecture/pipeline.md#continuous-integration). A pull request merges when CI is green and the definition of done holds. Merge by rebase or squash so `main` stays linear; the resulting commit messages follow the commit rules.
+CI runs the same checks on every pull request, limited to what the change can break: a change to documentation runs only the repository-wide lint, a change to an adapter adds the TypeScript job, and only a change to the app, the crates or the build files starts the macOS job. See [architecture/pipeline.md](architecture/pipeline.md#continuous-integration). The check to wait for is `verify`; a job it lists as skipped did not apply. A pull request merges when `verify` is green and the definition of done holds. Merge by rebase or squash so `main` stays linear; the resulting commit messages follow the commit rules.
 
 ## Commits
 
