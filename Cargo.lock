@@ -342,6 +342,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "blossom-ticking"
+version = "0.1.0"
+dependencies = [
+ "blossom-plugin",
+]
+
+[[package]]
 name = "blossom-todos"
 version = "0.1.0"
 dependencies = [

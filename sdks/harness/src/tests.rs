@@ -151,6 +151,16 @@ fn a_plugin_that_a_setting_leads_to_another_host_breaks_them() {
 }
 
 #[test]
+fn a_plugin_that_sends_a_hidden_file_only_at_a_later_time_breaks_them() {
+    let breaches = breaches("blossom-ticking");
+    assert_eq!(rules(&breaches), [Rule::Reading]);
+    assert!(
+        breaches.iter().any(|breach| breach.detail.contains("2100")),
+        "the moment was not named: {breaches:?}"
+    );
+}
+
+#[test]
 fn a_plugin_that_runs_out_of_time_with_a_slow_server_breaks_them() {
     assert_eq!(rules(&breaches("blossom-stall")), [Rule::Failure]);
 }

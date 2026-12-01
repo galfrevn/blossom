@@ -3,8 +3,8 @@
   "private": true,
   "scripts": {
     "build": "cargo build --package blossom-harness",
-    "lint": "cargo clippy --package blossom-harness --all-targets -- -D warnings && cargo clippy --package blossom-leak --package blossom-stray --package blossom-stall --package blossom-poster --package blossom-steer --target wasm32-unknown-unknown -- -D warnings && cargo machete .",
-    "format": "cargo fmt --package blossom-harness --package blossom-leak --package blossom-stray --package blossom-stall --package blossom-poster --package blossom-steer",
+    "lint": "cargo clippy --package blossom-harness --all-targets -- -D warnings && cargo clippy --package blossom-leak --package blossom-stray --package blossom-stall --package blossom-poster --package blossom-steer --package blossom-ticking --target wasm32-unknown-unknown -- -D warnings && cargo machete .",
+    "format": "cargo fmt --package blossom-harness --package blossom-leak --package blossom-stray --package blossom-stall --package blossom-poster --package blossom-steer --package blossom-ticking",
     "test": "cargo test --package blossom-harness -- --test-threads=1"
   },
   "dependencies": {

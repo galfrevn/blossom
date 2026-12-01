@@ -52,6 +52,7 @@ const MOMENTS: [(&str, Moment); 5] = [
     ),
 ];
 
+#[derive(Clone)]
 pub(super) struct Scenario {
     pub(super) name: String,
     pub(super) layout: Layout,
@@ -67,26 +68,25 @@ impl Scenario {
         Self::reading("a project", Layout::Project)
     }
 
-    pub(super) fn changed_where_it_may_not_read() -> Self {
+    pub(super) fn changed_where_it_may_not_read(&self) -> Self {
         Self {
+            name: format!("{}, its hidden files and secrets changed", self.name),
             variation: Variation {
                 changes_what_it_may_not_read: true,
                 ..Variation::default()
             },
-            ..Self::reading(
-                "a project whose hidden files and secrets changed",
-                Layout::Project,
-            )
+            ..self.clone()
         }
     }
 
-    pub(super) fn changed_where_it_may_read() -> Self {
+    pub(super) fn changed_where_it_may_read(&self) -> Self {
         Self {
+            name: format!("{}, its files changed", self.name),
             variation: Variation {
                 changes_what_it_may_read: true,
                 ..Variation::default()
             },
-            ..Self::reading("a project whose files changed", Layout::Project)
+            ..self.clone()
         }
     }
 

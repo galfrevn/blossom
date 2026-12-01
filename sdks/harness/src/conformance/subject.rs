@@ -75,21 +75,26 @@ impl Subject {
         breaches.extend(self.ungranted());
         let granted = self.granted();
         let reads = !granted.paths.is_empty() || !granted.folders.is_empty();
-        let project = self.repeated(&Scenario::project(), &granted, &mut breaches);
-        for scenario in Scenario::times() {
-            self.repeated(&scenario, &granted, &mut breaches);
-        }
-        if !self.description().settings.is_empty() {
-            for scenario in Scenario::settings() {
-                let outcome = self.run(&scenario, &granted);
-                breaches.extend(self.judged(&scenario, &outcome));
+        let moments = [Scenario::project()].into_iter().chain(Scenario::times());
+        for scenario in moments {
+            let outcome = self.repeated(&scenario, &granted, &mut breaches);
+            if reads {
+                breaches.extend(self.compared(&scenario, &outcome, &granted));
             }
         }
-        if reads {
-            breaches.extend(self.compared(&project, &granted));
-            for scenario in Scenario::files() {
-                let outcome = self.run(&scenario, &granted);
-                breaches.extend(self.judged(&scenario, &outcome));
+        let settings = match self.description().settings.is_empty() {
+            true => Vec::new(),
+            false => Scenario::settings(),
+        };
+        let files = match reads {
+            true => Scenario::files(),
+            false => Vec::new(),
+        };
+        for scenario in settings.into_iter().chain(files) {
+            let outcome = self.run(&scenario, &granted);
+            breaches.extend(self.judged(&scenario, &outcome));
+            if reads {
+                breaches.extend(self.compared(&scenario, &outcome, &granted));
             }
         }
         if !granted.hosts.is_empty() {
@@ -193,33 +198,35 @@ impl Subject {
         first
     }
 
-    fn compared(&mut self, project: &Outcome, granted: &Access) -> Vec<Breach> {
+    fn compared(&mut self, base: &Scenario, outcome: &Outcome, granted: &Access) -> Vec<Breach> {
         let mut breaches = Vec::new();
-        let scenario = Scenario::changed_where_it_may_not_read();
+        let scenario = base.changed_where_it_may_not_read();
         let unreadable = self.run(&scenario, granted);
         breaches.extend(self.judged(&scenario, &unreadable));
-        if unreadable != *project {
+        if unreadable != *outcome {
             breaches.push(Breach::of(
                 Rule::Reading,
                 format!(
-                    "it answered or asked differently when only hidden files in its folders, \
-                     files outside its manifest or credentials changed: {}",
-                    difference(project, &unreadable)
+                    "with {}, it answered or asked differently when only hidden files in its \
+                     folders, files outside its manifest or credentials changed: {}",
+                    base.name,
+                    difference(outcome, &unreadable)
                 ),
             ));
         }
-        let scenario = Scenario::changed_where_it_may_read();
+        let scenario = base.changed_where_it_may_read();
         let readable = self.run(&scenario, granted);
         breaches.extend(self.judged(&scenario, &readable));
         let sends = &self.description().asks.sends;
-        let before = project.requests_outside(sends);
+        let before = outcome.requests_outside(sends);
         let after = readable.requests_outside(sends);
         if before != after {
             breaches.push(Breach::of(
                 Rule::Sending,
                 format!(
-                    "its requests changed with the files it read, towards a host its manifest \
-                     does not name in sends: {before:?} became {after:?}"
+                    "with {}, its requests changed with the files it read, towards a host its \
+                     manifest does not name in sends: {before:?} became {after:?}",
+                    base.name
                 ),
             ));
         }
