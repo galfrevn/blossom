@@ -15,6 +15,6 @@
     "@blossom/protocol": "workspace:*",
     "@blossom/schema": "workspace:*",
     "assemblyscript": "^0.28.21",
-    "binaryen": "131.0.0-nightly.20260721"
+    "binaryen": "132.0.0"
   }
 }
