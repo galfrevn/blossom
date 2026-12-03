@@ -433,6 +433,9 @@
     "Grouped by" : {
       "extractionState" : "manual"
     },
+    "In Trae, open Settings > Hooks, turn its global hooks on and choose Run Automatically Locally: in its sandbox they may not reach Blossom." : {
+      "extractionState" : "manual"
+    },
     "Interrupt" : {
       "extractionState" : "manual"
     },
@@ -529,6 +532,9 @@
     "Puts it in the field. Return sends it." : {
       "extractionState" : "manual"
     },
+    "QoderWork reads its hooks only when it starts: quit it and open it again." : {
+      "extractionState" : "manual"
+    },
     "Queue" : {
       "extractionState" : "manual"
     },
@@ -536,6 +542,9 @@
       "extractionState" : "manual"
     },
     "Queue the next instruction, or interrupt with it" : {
+      "extractionState" : "manual"
+    },
+    "QwenWork reads its hooks only when it starts: quit it and open it again." : {
       "extractionState" : "manual"
     },
     "R" : {

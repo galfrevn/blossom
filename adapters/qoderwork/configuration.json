@@ -1,0 +1,8 @@
+{
+  "adapters": [
+    {
+      "command": "bun",
+      "arguments": ["run", "source/main.ts"]
+    }
+  ]
+}

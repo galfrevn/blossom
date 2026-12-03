@@ -37,14 +37,15 @@ export function readHookEvent(
   if (!isHookPayload(body, dialect)) {
     return undefined;
   }
+  const notifiedBy = dialect.eventsThatNotify?.get(body.hook_event_name);
   return {
     sessionIdentifier: body.session_id,
-    name: nameOf(body, dialect),
+    name: notifiedBy === undefined ? nameOf(body, dialect) : "Notification",
     toolName: textOrNothing(body.tool_name),
     toolUseIdentifier: textOrNothing(body.tool_use_id),
     toolInput: body.tool_input,
     suggestedRule: readSuggestedRule(body.permission_suggestions),
-    notificationType: textOrNothing(body.notification_type),
+    notificationType: notifiedBy ?? notificationTypeOf(body.notification_type, dialect),
     subagentIdentifier: textOrNothing(body.agent_id),
     agentType: textOrNothing(body.agent_type),
     hasRunningSubagent: hasRunningSubagent(body.background_tasks),
@@ -72,6 +73,11 @@ function nameOf(body: HookPayload, dialect: HookDialect): string {
     isRecord(body.tool_response) &&
     body.tool_response.success === false;
   return hasFailed ? "PostToolUseFailure" : body.hook_event_name;
+}
+
+function notificationTypeOf(notificationType: unknown, dialect: HookDialect): string | undefined {
+  const type = textOrNothing(notificationType);
+  return type === undefined ? undefined : (dialect.notificationTypes?.get(type) ?? type);
 }
 
 function hasRunningSubagent(backgroundTasks: unknown): boolean {

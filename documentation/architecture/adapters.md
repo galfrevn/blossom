@@ -54,7 +54,7 @@ Nothing else is read from the folder, and a file the manifest does not name is i
 - `formatVersion` is `1`. It changes only when a Blossom that reads version 1 could not run the package; another value is refused whole.
 - `identifier` is lowercase words of letters and digits joined by hyphens, 64 characters at most, the rule of a plugin's identifier, and the same as the name of the folder.
 - `version` is three whole numbers with no leading zero, 32 characters at most, the rule of a version in the catalog. It comes from the `version` of the adapter's `package.json`.
-- `displayName` is the name of the adapter, and `tool` the tool it serves: its name and the program a user runs, which is what a check for the tool looks for in the `PATH`. Each is one plain line of 128 characters at most.
+- `displayName` is the name of the adapter, and `tool` the tool it serves: its name and the program a user runs, which is what a check for the tool looks for in the `PATH`, or, for a program that ends in `.app`, the application a user opens, which the check looks for in `~/Applications` and `/Applications`. Each is one plain line of 128 characters at most.
 - `entry` is always `main.js`.
 - Each of `hooks` is a template: its `path`, `hooks/` and one lowercase word with `.json`, `.toml` or `.yaml`, the extension of its target; its `size` and `sha256`; and its `target`, the file of the tool its hooks go into, as a path relative to the home folder of the user, with no `..` and no leading `/`. Eight at most.
 - Every `size` is 4 MiB at most, and the manifest itself 64 KiB.
@@ -158,6 +158,9 @@ A template is the file a tool reads, with the hooks of the adapter in it; instal
 | `droid` | `hooks/settings.json` | `.factory/settings.local.json`, the local settings of the user of Droid |
 | `codewhale` | `hooks/hooks.toml` | `.codewhale/config.toml`, the configuration file of Codewhale, where its entries `[[hooks.hooks]]` follow the user's, with `enabled = true` under `[hooks]` when the file does not say it |
 | `hermes` | `hooks/hooks.yaml` | `.hermes/config.yaml`, the configuration file of Hermes Agent, where its entries follow the user's under `hooks:` |
+| `trae` | `hooks/hooks.json` | `.trae/hooks.json`, the global hooks of Trae |
+| `qoderwork` | `hooks/settings.json` | `.qoderwork/settings.json`, the settings of the user of QoderWork |
+| `qwenwork` | `hooks/settings.json` | `.qwenwork/settings.json`, the settings of the user of QwenWork |
 | `opencode`, `actions` | none | |
 
 The hook of a prompt of every template but `hermes`, whose hooks run in the gateway of Hermes, which no terminal holds, and the hook of `SessionStart` of `antigravity`, which has no event of a prompt, also runs the shell of the SDK that finds the terminal of its session, `terminalCapture`, which calls `/bin/ps` and names every variable with a default, and sends what it finds in headers, `terminalHeaders`; see [../decisions/place.md](../decisions/place.md). No other hook runs it. `SessionPlaces` of the SDK sends the terminal of a session when it changes, and forgets it when the session closes.

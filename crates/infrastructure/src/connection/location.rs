@@ -47,6 +47,9 @@ impl Location {
             IncludedAdapter::Droid => (&[], Some(".factory/settings.local.json"), Shape::Grouped),
             IncludedAdapter::Codewhale => (&[], Some(".codewhale/config.toml"), Shape::Flat),
             IncludedAdapter::Hermes => (&[], Some(".hermes/config.yaml"), Shape::Flat),
+            IncludedAdapter::Trae => (&[], Some(".trae/hooks.json"), Shape::Grouped),
+            IncludedAdapter::QoderWork => (&[], Some(".qoderwork/settings.json"), Shape::Grouped),
+            IncludedAdapter::QwenWork => (&[], Some(".qwenwork/settings.json"), Shape::Grouped),
         };
         Self {
             folders,

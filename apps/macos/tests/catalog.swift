@@ -7,7 +7,7 @@ import Testing
 struct LogoCatalogTests {
   private static let agents = [
     "claude", "gemini", "cursor", "copilot", "windsurf", "cline", "zed", "jetbrains", "replit",
-    "opencode", "warp", "qwen", "mistral", "v0", "codex", "kimi", "codebuddy",
+    "opencode", "warp", "qwen", "mistral", "v0", "codex", "kimi", "codebuddy", "trae",
   ]
   private static let pipelines = [
     "github", "actions", "gitlab", "circleci", "jenkins", "buildkite", "bitbucket", "travis",

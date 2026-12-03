@@ -142,8 +142,29 @@
         "@blossom/adapter": "workspace:*",
       },
     },
+    "adapters/qoderwork": {
+      "name": "@blossom/qoderwork",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
     "adapters/qwen": {
       "name": "@blossom/qwen",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
+    "adapters/qwenwork": {
+      "name": "@blossom/qwenwork",
+      "version": "0.1.0",
+      "dependencies": {
+        "@blossom/adapter": "workspace:*",
+      },
+    },
+    "adapters/trae": {
+      "name": "@blossom/trae",
       "version": "0.1.0",
       "dependencies": {
         "@blossom/adapter": "workspace:*",
@@ -212,7 +233,10 @@
         "@blossom/kiro": "workspace:*",
         "@blossom/opencode": "workspace:*",
         "@blossom/qoder": "workspace:*",
+        "@blossom/qoderwork": "workspace:*",
         "@blossom/qwen": "workspace:*",
+        "@blossom/qwenwork": "workspace:*",
+        "@blossom/trae": "workspace:*",
         "@blossom/vibe": "workspace:*",
         "@blossom/zcode": "workspace:*",
       },
@@ -798,7 +822,11 @@
 
     "@blossom/qoder": ["@blossom/qoder@workspace:adapters/qoder"],
 
+    "@blossom/qoderwork": ["@blossom/qoderwork@workspace:adapters/qoderwork"],
+
     "@blossom/qwen": ["@blossom/qwen@workspace:adapters/qwen"],
+
+    "@blossom/qwenwork": ["@blossom/qwenwork@workspace:adapters/qwenwork"],
 
     "@blossom/releases": ["@blossom/releases@workspace:plugins/releases"],
 
@@ -823,6 +851,8 @@
     "@blossom/template-javascript": ["@blossom/template-javascript@workspace:sdks/javascript/template"],
 
     "@blossom/todos": ["@blossom/todos@workspace:plugins/todos"],
+
+    "@blossom/trae": ["@blossom/trae@workspace:adapters/trae"],
 
     "@blossom/usage": ["@blossom/usage@workspace:plugins/usage"],
 

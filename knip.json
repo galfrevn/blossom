@@ -99,6 +99,15 @@
     },
     "adapters/hermes": {
       "entry": ["source/main.ts"]
+    },
+    "adapters/trae": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/qoderwork": {
+      "entry": ["source/main.ts"]
+    },
+    "adapters/qwenwork": {
+      "entry": ["source/main.ts"]
     }
   }
 }

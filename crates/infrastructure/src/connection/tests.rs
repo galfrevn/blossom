@@ -476,6 +476,36 @@ fn droid_is_found_and_its_hooks_follow_those_of_the_user_in_its_local_settings_a
 }
 
 #[test]
+fn trae_is_found_by_its_application_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_an_application(
+        IncludedAdapter::Trae,
+        "Trae.app",
+        ".trae/hooks.json",
+        &THEIRS.replacen("{\n", "{\n  \"version\": 1,\n", 1),
+    );
+}
+
+#[test]
+fn qoderwork_is_found_by_its_application_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_an_application(
+        IncludedAdapter::QoderWork,
+        "QoderWork.app",
+        ".qoderwork/settings.json",
+        THEIRS,
+    );
+}
+
+#[test]
+fn qwenwork_is_found_by_its_application_and_its_hooks_follow_those_of_the_user_and_leave_again() {
+    connects_an_application(
+        IncludedAdapter::QwenWork,
+        "QwenWork.app",
+        ".qwenwork/settings.json",
+        THEIRS,
+    );
+}
+
+#[test]
 fn hooks_droid_was_told_to_turn_off_are_left_as_they_are() {
     let home = TemporaryFolder::new("connections-droid-off");
     program(&home.0.join(".local/bin/droid"));
@@ -719,6 +749,59 @@ fn connects_in_json(adapter: IncludedAdapter, program_path: &str, target: &str) 
         }
     );
     assert_eq!(fs::read_to_string(&path).unwrap(), THEIRS);
+    assert_eq!(backups(&home.0, adapter.name()).len(), 2);
+}
+
+fn connects_an_application(
+    adapter: IncludedAdapter,
+    application: &str,
+    target: &str,
+    theirs: &str,
+) {
+    let home = TemporaryFolder::new(&format!("connections-{}", adapter.name()));
+    fs::create_dir_all(
+        home.0
+            .join("Applications")
+            .join(application)
+            .join("Contents"),
+    )
+    .unwrap();
+    let path = home.0.join(target);
+    write(&path, theirs);
+    let (connections, reports) = started(&home.0, &home.0.join("tools"));
+    assert_eq!(
+        inspection(&next(&reports), adapter),
+        (Installation::Found, Hooks::Absent)
+    );
+
+    connections.perform(ConnectionTask::Connect {
+        adapter,
+        arguments: Vec::new(),
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Connected {
+            adapter,
+            hooks: Hooks::Complete,
+        }
+    );
+    let written = fs::read_to_string(&path).unwrap();
+    assert!(written.starts_with(&theirs[..theirs.find("\n        ]").unwrap()]));
+    assert!(written.contains(&format!("Blossom/{}/socket", adapter.name())));
+
+    connections.perform(ConnectionTask::Disconnect {
+        adapter,
+        trust: PackageTrust::default(),
+    });
+    assert_eq!(
+        report(&reports),
+        ConnectionReport::Disconnected {
+            adapter,
+            hooks: Hooks::Absent,
+        }
+    );
+    assert_eq!(fs::read_to_string(&path).unwrap(), theirs);
     assert_eq!(backups(&home.0, adapter.name()).len(), 2);
 }
 
@@ -1156,6 +1239,15 @@ impl AdapterPackages for Packages {
             ),
             "codewhale" => ("codewhale", &[("hooks.toml", ".codewhale/config.toml")]),
             "hermes" => ("hermes", &[("hooks.yaml", ".hermes/config.yaml")]),
+            "trae" => ("Trae.app", &[("hooks.json", ".trae/hooks.json")]),
+            "qoderwork" => (
+                "QoderWork.app",
+                &[("settings.json", ".qoderwork/settings.json")],
+            ),
+            "qwenwork" => (
+                "QwenWork.app",
+                &[("settings.json", ".qwenwork/settings.json")],
+            ),
             "opencode" => ("opencode", &[]),
             "actions" => ("gh", &[]),
             _ => return Vec::new(),

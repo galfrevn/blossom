@@ -43,6 +43,8 @@ The Codewhale adapter follows the same rules, with `~/Library/Application Suppor
 
 The Hermes Agent adapter follows the same rules, with `~/Library/Application Support/Blossom/hermes/socket`. Hermes runs a command without a shell, so every hook is `/bin/sh -c '<script>'`, the same script for every event, which posts the payload as it came, sends what it writes to `/dev/null`, since `pre_tool_call` and `pre_llm_call` read what a hook prints, and finds no terminal, since the hooks run in the gateway of Hermes. See [../roadmap/hermes.md](../roadmap/hermes.md).
 
+The Trae, QoderWork and QwenWork adapters follow the same rules, with `~/Library/Application Support/Blossom/trae/socket`, `qoderwork/socket` and `qwenwork/socket` there, and the commands built by the same code of the SDK. None has a hook that prints: Trae has no `PermissionRequest`, and the `PermissionRequest` of QoderWork and QwenWork, which document no answer to it, posts with the command of every other event, which the adapter reads as a notification and never holds. Trae runs hooks in a sandbox unless the user chooses to run them locally, and a hook in the sandbox may not reach the socket; it then ends as any hook does with Blossom closed, printing nothing. See [../roadmap/trae.md](../roadmap/trae.md), [../roadmap/qoderwork.md](../roadmap/qoderwork.md) and [../roadmap/qwenwork.md](../roadmap/qwenwork.md).
+
 ## Consequences
 
 - Another user of the Mac can neither reach the socket nor put one in its place.

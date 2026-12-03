@@ -17,7 +17,23 @@ const answering: HookDialect = {
     decision: decision.hookSpecificOutput.decision.behavior === "allow" ? "approve" : "block",
   }),
 };
+const observing: HookDialect = {
+  isTranscriptRequired: false,
+  readsAFailureFromTheResponse: false,
+  answerOf: (decision) => decision,
+  eventsThatNotify: new Map([["PermissionRequest", "permission_prompt"]]),
+  notificationTypes: new Map([
+    ["permission", "permission_prompt"],
+    ["result", "idle_prompt"],
+  ]),
+};
 const payloadWithoutTranscript = { session_id: "first", hook_event_name: "UserPromptSubmit" };
+const permissionRequest = {
+  ...payloadWithoutTranscript,
+  hook_event_name: "PermissionRequest",
+  tool_name: "Bash",
+  tool_input: { command: "ls" },
+};
 const [hookWithAFolder] = Object.values(
   JSON.parse(
     hookTemplate(
@@ -32,6 +48,10 @@ const [hookWithAFolder] = Object.values(
     ),
   ).hooks as Record<string, { hooks: { command: string }[] }[]>,
 ).map((groups) => groups[0]?.hooks[0]?.command ?? "");
+
+function read(payload: object, dialect?: HookDialect): HookEvent | undefined {
+  return readHookEvent(payload, undefined, undefined, undefined, dialect);
+}
 
 afterAll(() => {
   rmSync(root, { recursive: true });
@@ -129,6 +149,66 @@ test("the hook sends the folder only when it is an absolute path of plain charac
     stderr: "ignore",
   });
   expect(await new Response(run.stdout).text()).toBe('{"decision":"block"}');
+  stopListening();
+});
+
+test("a dialect may read an event of its agent as a notification and name the types of its notifications as the format does", () => {
+  const notification = { ...payloadWithoutTranscript, hook_event_name: "Notification" };
+
+  expect(read(permissionRequest, observing)).toMatchObject({
+    name: "Notification",
+    notificationType: "permission_prompt",
+    toolName: "Bash",
+  });
+  expect(read({ ...notification, notification_type: "permission" }, observing)).toMatchObject({
+    name: "Notification",
+    notificationType: "permission_prompt",
+  });
+  expect(read({ ...notification, notification_type: "result" }, observing)?.notificationType).toBe(
+    "idle_prompt",
+  );
+  expect(read({ ...notification, notification_type: "other" }, observing)?.notificationType).toBe(
+    "other",
+  );
+  expect(
+    read({ ...notification, notification_type: "permission" }, answering)?.notificationType,
+  ).toBe("permission");
+  expect(read({ ...permissionRequest, transcript_path: "/transcript.jsonl" })?.name).toBe(
+    "PermissionRequest",
+  );
+});
+
+test("a permission request read as a notification is observed and never held", async () => {
+  const socketPath = join(root, "Library", "Application Support", "Blossom", "observer", "socket");
+  const observed: HookEvent[] = [];
+  const decided: HookEvent[] = [];
+  const stopListening = await listenForHookEvents(
+    "observer",
+    {
+      observe: (event) => observed.push(event),
+      decide: (event) => {
+        decided.push(event);
+        return Promise.resolve(allow());
+      },
+    },
+    socketPath,
+    5_000,
+    observing,
+  );
+
+  const response = await fetch("http://localhost/", {
+    unix: socketPath,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(permissionRequest),
+  });
+  while (observed.length === 0) {
+    await Bun.sleep(1);
+  }
+
+  expect(await response.text()).toBe("");
+  expect(observed.map((event) => event.name)).toEqual(["Notification"]);
+  expect(decided).toEqual([]);
   stopListening();
 });
 

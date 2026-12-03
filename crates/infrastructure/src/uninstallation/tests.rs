@@ -278,6 +278,9 @@ fn the_settings_of_the_agents_that_copied_claude_code_lose_the_hooks_of_blossom_
         (IncludedAdapter::Devin, ".config/devin/config.json"),
         (IncludedAdapter::CodeBuddy, ".codebuddy/settings.json"),
         (IncludedAdapter::Droid, ".factory/settings.local.json"),
+        (IncludedAdapter::Trae, ".trae/hooks.json"),
+        (IncludedAdapter::QoderWork, ".qoderwork/settings.json"),
+        (IncludedAdapter::QwenWork, ".qwenwork/settings.json"),
     ] {
         let home = TemporaryFolder::new(&format!("uninstallation-{}", adapter.name()));
         let folder = data(&home.0, "Blossom");

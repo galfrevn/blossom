@@ -62,12 +62,13 @@ Shapes come from [Simple Icons](https://simpleicons.org), pinned at version 16.3
 | `replit` | Replit Agent | `replit` | `#F26207` |
 | `opencode` | OpenCode | `opencode` | `#F2F2F0` |
 | `warp` | Warp | `warp` | `#01A4FF` |
-| `qwen` | Qwen Code | `qwen` | `#6950EF` |
+| `qwen` | Qwen Code, QwenWork | `qwen` | `#6950EF` |
 | `mistral` | Mistral, Mistral Vibe | `mistralai` | `#FA520F` |
 | `v0` | v0 | `v0` | `#F2F2F0` |
 | `codex` | Codex | OpenAI's official brand assets | `#F2F2F0` |
 | `kimi` | Kimi Code | `kimi` | `#F2F2F0` |
 | `codebuddy` | CodeBuddy Code | `codebuddy` | `#6C4DFF` |
+| `trae` | Trae | `trae` | `#32F08C` |
 
 ### Pipelines
 

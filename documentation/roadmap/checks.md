@@ -74,6 +74,9 @@ Some surfaces need more than the repository: a signed-in Claude Code, Codex, Gem
 | 47 | Codewhale | high | The thirteen checks of its guide, starting with the variables and the payloads, the process of a hook and the switch of the hooks; and its `config.toml` kept byte for byte; nobody has run them yet |
 | 48 | Hermes Agent | high | The twelve checks of its guide, starting with the payloads, the process of the gateway, the prompts of approval and the nine approvals of the hooks; and its `config.yaml` kept byte for byte; nobody has run them yet |
 | 49 | A new session | medium | The command bar and `N` in peek, the field and its keys, the folder panel of macOS opened from the notch, a refusal, the remembered folders, with a hand and VoiceOver; the panel was seen only in the window of a test |
+| 50 | Trae | high | The six checks of its guide, starting with the sandbox, a confirmation shown as needing you and the imported hooks of Claude Code; nobody has run them yet |
+| 51 | QoderWork | high | The five checks of its guide, starting with a permission shown as needing you and never held, a subagent and the restart; nobody has run them yet |
+| 52 | QwenWork | high | The five checks of its guide, the same as those of QoderWork; nobody has run them yet |
 
 ### 1. Requests and the keyboard
 
@@ -810,6 +813,18 @@ In dev, with `"acting": ["aurora"]` in the mock's entry of `adapters/mock/local.
 8. **Forgetting.** Click the cross of `one`. *Does it leave the list and `state.json`, next to `local.json`?*
 9. **Leaving.** Type, then click in another app. *Does the panel close, and does it open empty next time?*
 10. **VoiceOver.** The field says "What should it do"; each agent and folder is a button that says whether it is chosen; the cross says "Forget one"; "Asks you before" is a picker.
+
+### 50. Trae
+
+"Checks by hand" in [`../../adapters/trae/README.md`](../../adapters/trae/README.md#checks-by-hand), six steps. The adapter was written from the documentation of Trae and has not been run against a real one. The checks need Trae connected, with its global hooks on in Run Automatically Locally: a turn, a confirmation and a question shown as needing you, the sandbox, the imported hooks of Claude Code and quitting Trae. Write down the release of Trae. What the documentation does not show is "Not verified" in [trae.md](trae.md#not-verified).
+
+### 51. QoderWork
+
+"Checks by hand" in [`../../adapters/qoderwork/README.md`](../../adapters/qoderwork/README.md#checks-by-hand), five steps. The adapter was written from the documentation of QoderWork and has not been run against a real one. The checks need QoderWork connected and opened again: a turn, a permission shown as needing you, a failed call, a subagent and quitting it. Write down the release of QoderWork. What the documentation does not show is "Not verified" in [qoderwork.md](qoderwork.md#not-verified).
+
+### 52. QwenWork
+
+"Checks by hand" in [`../../adapters/qwenwork/README.md`](../../adapters/qwenwork/README.md#checks-by-hand), five steps, those of QoderWork with QwenWork connected and opened again. Write down the release of QwenWork and whether it is the English or the Chinese one. What the documentation does not show is "Not verified" in [qwenwork.md](qwenwork.md#not-verified).
 
 ## Afterwards
 

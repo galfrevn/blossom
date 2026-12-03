@@ -45,6 +45,9 @@ const identities: Readonly<Record<string, Identity>> = {
   opencode: agent("opencode"),
   codewhale: agent(undefined),
   hermes: agent(undefined),
+  trae: agent("trae", { background: "#32f08c", foreground: "#000000" }),
+  qoderwork: agent(undefined),
+  qwenwork: agent("qwen", { background: "#6950ef", foreground: "#ffffff" }),
   actions: {
     kind: "Pipelines",
     logo: "actions",

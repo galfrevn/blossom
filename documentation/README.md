@@ -47,8 +47,12 @@ Read the rest when the task touches it.
 | [roadmap/droid.md](roadmap/droid.md) | How does Droid connect through hooks in the format of Claude Code, which of its files takes them, and why are its permissions answered in it, and what of it rests on its documentation alone? Answered: built from its hooks, observing, not yet run against a real Droid |
 | [roadmap/codewhale.md](roadmap/codewhale.md) | How does Codewhale connect through its hooks in TOML, how does the context its variables carry reach Blossom without the shell reading it, and what of it rests on its documentation and its source alone? Answered: built from its hooks, observing, not yet run against a real Codewhale |
 | [roadmap/hermes.md](roadmap/hermes.md) | How does Hermes Agent connect through its shell hooks in YAML, run without a shell and allowed by the user one by one, and what of it rests on its documentation and its source alone? Answered: built from its hooks, observing, not yet run against a real Hermes Agent |
+| [roadmap/trae.md](roadmap/trae.md) | How does Trae connect through hooks in the format of Claude Code, why must its hooks run outside its sandbox, why are its permissions answered in it, and what of it rests on its documentation alone? Answered: built from its hooks, observing, not yet run against a real Trae |
+| [roadmap/qoderwork.md](roadmap/qoderwork.md) | How does QoderWork connect through hooks in the format of Claude Code, why is its permission request observed and not answered, and what of it rests on its documentation alone? Answered: built from its hooks, observing, not yet run against a real QoderWork |
+| [roadmap/qwenwork.md](roadmap/qwenwork.md) | How does QwenWork connect through the hooks QoderWork documents too, why does it have an adapter of its own, and what of it rests on its documentation alone? Answered: built from its hooks, observing, not yet run against a real QwenWork |
 | [roadmap/signin.md](roadmap/signin.md) | Can a plugin sign in to GitHub, GitLab, Linear, Sentry, Vercel or Jira instead of taking a pasted token, and does the OAuth of their MCP servers help? |
 | [roadmap/acting.md](roadmap/acting.md) | Can Blossom reply to, start, queue, interrupt and stop agent sessions from the notch, and what happens to a session the terminal still holds? |
+| [roadmap/remote.md](roadmap/remote.md) | Can Blossom show and answer the sessions of agents on another machine reached with SSH, without a server of its own, and what could a hostile machine do through it? |
 | [roadmap/waiting.md](roadmap/waiting.md) | Can the transcript of the Cursor CLI tell that a session waits for an approval or a question? |
 | [roadmap/typescript.md](roadmap/typescript.md) | Can a plugin be written in TypeScript, and what would the host have to accept? Answered: in AssemblyScript, and in JavaScript run by an engine Blossom brings. |
 | [contributing.md](contributing.md) | How do I set up, work, commit and hand off? |
@@ -80,6 +84,9 @@ Read the rest when the task touches it.
 | [`../adapters/droid/README.md`](../adapters/droid/README.md) | How do I show Droid in the notch, and install or remove its hooks? |
 | [`../adapters/codewhale/README.md`](../adapters/codewhale/README.md) | How do I show Codewhale in the notch, what its switch of hooks means, and install or remove its hooks? |
 | [`../adapters/hermes/README.md`](../adapters/hermes/README.md) | How do I show Hermes Agent in the notch, allow its hooks, and install or remove them? |
+| [`../adapters/trae/README.md`](../adapters/trae/README.md) | How do I show Trae in the notch, let its hooks reach Blossom, and install or remove them? |
+| [`../adapters/qoderwork/README.md`](../adapters/qoderwork/README.md) | How do I show QoderWork in the notch, and install or remove its hooks? |
+| [`../adapters/qwenwork/README.md`](../adapters/qwenwork/README.md) | How do I show QwenWork in the notch, and install or remove its hooks? |
 | [`../adapters/opencode/README.md`](../adapters/opencode/README.md) | How do I show OpenCode in the notch? |
 | [`../adapters/actions/README.md`](../adapters/actions/README.md) | How do I show the runs of my GitHub repositories in the notch? |
 

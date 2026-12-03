@@ -1,0 +1,30 @@
+{
+  "name": "@blossom/qwenwork",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shows the sessions of QwenWork in Blossom.",
+  "type": "module",
+  "scripts": {
+    "build": "blossom-adapter",
+    "lint": "tsc --project tsconfig.json",
+    "test": "bun test --timeout 60000 ./tests/template.ts ./tests/tracker.ts ./tests/hooks.ts"
+  },
+  "dependencies": {
+    "@blossom/adapter": "workspace:*"
+  },
+  "blossom": {
+    "adapter": {
+      "displayName": "QwenWork",
+      "tool": {
+        "displayName": "QwenWork",
+        "program": "QwenWork.app"
+      },
+      "hooks": [
+        {
+          "template": "settings.json",
+          "target": ".qwenwork/settings.json"
+        }
+      ]
+    }
+  }
+}
