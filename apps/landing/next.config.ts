@@ -26,6 +26,21 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
 ];
 
+const discoveryLinks = [
+  '</llms.txt>; rel="describedby"; type="text/plain"',
+  '</index.md>; rel="alternate"; type="text/markdown"',
+  '</sitemap.xml>; rel="sitemap"; type="application/xml"',
+  '</openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"',
+  '</docs/api>; rel="service-doc"; type="text/html"',
+  '</.well-known/api-catalog>; rel="api-catalog"',
+].join(", ");
+
+const negotiated = [{ key: "Vary", value: "Accept" }];
+
+const acceptsMarkdown = [
+  { type: "header" as const, key: "accept", value: "(.*)text/markdown(.*)" },
+];
+
 const configuration: NextConfig = {
   cacheComponents: true,
   cacheLife: {
@@ -49,16 +64,47 @@ const configuration: NextConfig = {
       },
     },
   },
-  async rewrites() {
+  async redirects() {
     return [
-      { source: "/llms-full.txt", destination: "/api/llms/full" },
-      { source: "/llms.txt", destination: "/api/llms" },
-      { source: "/docs.md", destination: "/api/markdown" },
-      { source: "/docs/:path*.md", destination: "/api/markdown/:path*" },
+      { source: "/about", destination: "/docs/about", permanent: true },
+      { source: "/contact", destination: "/docs/contact", permanent: true },
     ];
   },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        { source: "/", has: acceptsMarkdown, destination: "/api/markdown" },
+        { source: "/download", has: acceptsMarkdown, destination: "/api/markdown/download" },
+        { source: "/docs", has: acceptsMarkdown, destination: "/api/markdown/docs" },
+        {
+          source: "/docs/:path([^.]+)",
+          has: acceptsMarkdown,
+          destination: "/api/markdown/docs/:path",
+        },
+      ],
+      afterFiles: [
+        { source: "/llms-full.txt", destination: "/api/llms/full" },
+        { source: "/llms.txt", destination: "/api/llms" },
+        { source: "/docs/llms.txt", destination: "/api/llms/docs" },
+        { source: "/openapi.json", destination: "/api/openapi" },
+        { source: "/.well-known/api-catalog", destination: "/api/catalog" },
+        { source: "/index.md", destination: "/api/markdown" },
+        { source: "/download.md", destination: "/api/markdown/download" },
+        { source: "/docs.md", destination: "/api/markdown/docs" },
+        { source: "/docs/:path*.md", destination: "/api/markdown/docs/:path*" },
+      ],
+      fallback: [
+        { source: "/:path([^.]+)", has: acceptsMarkdown, destination: "/api/markdown/:path" },
+      ],
+    };
+  },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      { source: "/", headers: [...negotiated, { key: "Link", value: discoveryLinks }] },
+      { source: "/download", headers: negotiated },
+      { source: "/docs/:path*", headers: negotiated },
+    ];
   },
 };
 

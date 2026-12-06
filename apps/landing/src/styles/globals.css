@@ -338,7 +338,7 @@
     mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
   }
 
-  [data-slot="marquee"] {
+  [data-slot="marquee"]:has(ul + ul) {
     animation: marquee 90s linear infinite;
   }
 

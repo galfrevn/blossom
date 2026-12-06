@@ -3,13 +3,17 @@ set -eu
 
 cd "$(dirname "$0")"
 
-cargo build --package blossom-bridge
+export MACOSX_DEPLOYMENT_TARGET=14.0
+target=$(rustc --print host-tuple)
+built=../../target/$target/release
+
+cargo build --package blossom-bridge --release --target "$target"
 
 rm -rf generated/swift generated/headers
 mkdir -p generated/swift generated/headers
 
-cargo run --package blossom-bridge --bin bindgen -- generate \
-  --library ../../target/debug/libblossom_bridge.a \
+"$built/bindgen" generate \
+  --library "$built/libblossom_bridge.a" \
   --language swift \
   --out-dir generated/swift
 

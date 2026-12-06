@@ -1,3 +1,4 @@
+import { Hydrated } from "@/components/ui/hydrated";
 import { Logo } from "@/components/ui/logo";
 import { agents } from "@/lib/data/adapters";
 import { checkIncludedAdapters } from "@/lib/data/included";
@@ -37,7 +38,9 @@ export function LogosSection() {
       <div data-slot="marquee-track" className="mx-auto w-full max-w-site overflow-hidden">
         <div data-slot="marquee" className="flex w-max">
           <Row isCopy={false} />
-          <Row isCopy />
+          <Hydrated>
+            <Row isCopy />
+          </Hydrated>
         </div>
       </div>
     </section>

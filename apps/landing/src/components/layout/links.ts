@@ -131,11 +131,13 @@ export const footerColumns: readonly Column[] = [
       { label: "Plugin guide", href: documentation("plugins.md"), isExternal: false },
       { label: "Protocol", href: documentation("architecture/protocol.md"), isExternal: false },
       { label: "Contributing", href: documentation("contributing.md"), isExternal: false },
+      { label: "Website API", href: "/docs/api", isExternal: false },
     ],
   },
   {
     title: "Project",
     links: [
+      { label: "About", href: "/docs/about", isExternal: false },
       { label: "Changelog", href: documentation("changelog.md"), isExternal: false },
       { label: "Roadmap", href: documentation("roadmap/README.md"), isExternal: true },
       { label: "Privacy", href: documentation("privacy.md"), isExternal: false },
@@ -148,6 +150,7 @@ export const footerColumns: readonly Column[] = [
     links: [
       { label: "GitHub", href: repository, isExternal: true },
       { label: "Issues", href: `${repository}/issues`, isExternal: true },
+      { label: "Contact", href: "/docs/contact", isExternal: false },
       { label: "X", href: author.url, isExternal: true },
     ],
   },

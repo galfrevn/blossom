@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { Hydrated } from "./hydrated";
 
 const variants = {
   primary:
@@ -32,9 +33,11 @@ const pixels = Array.from({ length: pixelColumns * pixelRows }, (_, index) => {
 function Pixels() {
   return (
     <span data-slot="download-pixels" aria-hidden="true">
-      {pixels.map((style, index) => (
-        <span key={index} style={style as CSSProperties} />
-      ))}
+      <Hydrated>
+        {pixels.map((style, index) => (
+          <span key={index} style={style as CSSProperties} />
+        ))}
+      </Hydrated>
     </span>
   );
 }

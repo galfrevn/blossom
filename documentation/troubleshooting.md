@@ -8,7 +8,7 @@ Problems that already cost someone time. Add an entry when you lose more than a 
 
 **`error: no such command: machete`.** cargo-machete is not in Homebrew. `bun run bootstrap` installs it with `cargo install`.
 
-**The first build takes minutes.** The bridge compiles the whole core, Extism included, in release mode for two architectures. Later builds are incremental.
+**The first build takes minutes.** The bridge compiles the whole core, Extism included, in release mode. Later builds are incremental.
 
 ## Checks
 

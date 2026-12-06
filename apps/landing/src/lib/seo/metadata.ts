@@ -40,7 +40,10 @@ export const metadata: Metadata = {
   authors: [author],
   creator: author.name,
   category: "technology",
-  alternates: { canonical: "/", types: { "text/plain": "/llms.txt" } },
+  alternates: {
+    canonical: "/",
+    types: { "text/plain": "/llms.txt", "text/markdown": "/index.md" },
+  },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "16x16 32x32" },

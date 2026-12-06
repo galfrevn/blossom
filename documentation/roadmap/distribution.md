@@ -80,7 +80,7 @@ The Mac App Store, and the official Homebrew cask repository. Intel Macs. Window
 
 #### Apple silicon only
 
-- `crates/bridge/xcframework.sh` builds the core for arm64 and x86_64 and joins both. `project.yml` sets `ARCHS: arm64` for the configuration Release of the whole project, so the linker takes only the arm64 slice of the static library of the core, and `lipo -archs` of the executable says `arm64` alone. The x86_64 slice stays in the xcframework: a contributor on an Intel Mac still builds and runs Blossom from source in Debug, with the Bun of that Mac as the runtime, and the release never links it.
+- `crates/bridge/xcframework.sh` builds the core for the architecture of the Mac that builds, arm64 on the runner of the release. `project.yml` sets `ARCHS: arm64` for the configuration Release of the whole project, and `lipo -archs` of the executable says `arm64` alone. A contributor on an Intel Mac still builds and runs Blossom from source in Debug, with a core built for that Mac and its Bun as the runtime; a release built there fails to link, which is the point.
 - Sparkle comes as a framework already built for both architectures, and `codesign` seals it as it is; the check of `lipo` covers the executable of the app and the runtime, not the frameworks inside.
 
 ### Updates

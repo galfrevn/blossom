@@ -5,6 +5,6 @@
     "bootstrap": "sh bootstrap.sh",
     "lint": "bun naming.ts && bun rules.ts && bun table.ts --check && tsc && cd .. && oxlint --deny-warnings && oxfmt --check && knip",
     "format": "cd .. && oxfmt",
-    "test": "bun test ./tests/release.ts ./tests/rules.ts ./tests/guard.ts"
+    "test": "bun test ./tests/release.ts ./tests/rules.ts ./tests/guard.ts ./tests/partition.ts"
   }
 }

@@ -15,16 +15,19 @@ permissions:
 env:
   TURBO_SCM_BASE: HEAD^1
   TURBO_CACHE_MAX_AGE: 7d
+  TURBO_LOG_ORDER: stream
 
 jobs:
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
       typescript: ${{ steps.scope.outputs.typescript }}
       rust: ${{ steps.scope.outputs.rust }}
       landing: ${{ steps.scope.outputs.landing }}
       plugins: ${{ steps.scope.outputs.plugins }}
+      tested: ${{ steps.scope.outputs.tested }}
       catalog: ${{ steps.scope.outputs.catalog }}
       macos: ${{ steps.scope.outputs.macos }}
       compatibility: ${{ steps.scope.outputs.compatibility }}
@@ -65,12 +68,18 @@ jobs:
             exit 1
           fi
           matches() { grep -Eq "$2" <<< "$1" && echo true || echo false; }
+          if grep -q '^scripts/partition\.ts$' <<< "$changed"; then
+            partitioned=$(bunx turbo ls --output=json | jq -r '.packages.items[].path')
+          else
+            partitioned=$affected
+          fi
           {
             echo "scope=$scope"
             echo "typescript=$(matches "$affected" '^(adapters/|sdks/adapter$)')"
             echo "rust=$(matches "$(grep -Ev '^apps/(macos|landing)$' <<< "$affected")" '^(crates/|apps/)')"
             echo "landing=$(matches "$affected"$'\n'"$compared" '^(apps/landing$|apps/landing/|documentation/|README\.md$|adapters/[^/]+/(README\.md|package\.json)$|apps/macos/resources/logos/catalog\.json$)')"
-            echo "plugins=$(matches "$(grep -v '^sdks/adapter$' <<< "$affected"; grep -E '^plugins/index\.json$' <<< "$changed" || true)" '^(plugins/|sdks/)')"
+            echo "plugins=$(matches "$(grep -v '^sdks/adapter$' <<< "$affected"; grep -E '^(plugins/index\.json|scripts/partition\.ts)$' <<< "$changed" || true)" '^(plugins/|sdks/|scripts/partition\.ts$)')"
+            echo "tested=$(grep -E '^(plugins/[^/]+|sdks/harness)$' <<< "$partitioned" | tr '\n' ' ' || true)"
             echo "catalog=$(matches "$affected" '^(plugins/|adapters/|sdks/|apps/catalog$)')"
             echo "macos=$(matches "$changed" '^(apps/macos/|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|turbo\.json$|package\.json$|bun\.lock$|scripts/(bootstrap\.sh|bundle\.ts)$)')"
             echo "compatibility=$(matches "$changed" '^(\.github/|apps/macos/project\.yml$)')"
@@ -78,6 +87,7 @@ jobs:
 
   repository:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -97,6 +107,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.typescript == 'true'
     runs-on: macos-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -117,6 +128,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -132,7 +144,7 @@ jobs:
       - name: install
         run: bun install --frozen-lockfile
 
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: .turbo/cache
           key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
@@ -145,10 +157,17 @@ jobs:
         if: success() || failure()
         run: bunx turbo run lint test --continue --concurrency=100% --filter=@blossom/bridge ${{ needs.changes.outputs.scope }}
 
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
+
   landing:
     needs: changes
     if: needs.changes.outputs.landing == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -162,7 +181,7 @@ jobs:
       - name: install
         run: bun install --frozen-lockfile
 
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: |
             .turbo/cache
@@ -173,21 +192,38 @@ jobs:
       - name: verify
         run: bunx turbo run lint build --filter=@blossom/landing
 
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: |
+            .turbo/cache
+            apps/landing/.next/cache
+          key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
+
   plugins:
     needs: changes
     if: needs.changes.outputs.plugins == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - group: plugins
-            filter: --filter='./plugins/*'
+          - group: lint
+            tasks: lint build
+            filter: --filter='./plugins/*' --filter=@blossom/harness
           - group: sdks
+            tasks: lint build test
             filter: --filter='./sdks/**' --filter='!@blossom/adapter' --filter='!@blossom/harness'
-          - group: harness
-            filter: --filter=@blossom/harness
-    name: plugins (${{ matrix.group }})
+          - group: tests
+            leg: 1
+          - group: tests
+            leg: 2
+          - group: tests
+            leg: 3
+          - group: tests
+            leg: 4
+    name: plugins (${{ matrix.group }}${{ matrix.leg && format(' {0}/4', matrix.leg) || '' }})
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -203,23 +239,39 @@ jobs:
       - name: install
         run: bun install --frozen-lockfile
 
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: .turbo/cache
-          key: turbo-${{ github.job }}-${{ matrix.group }}-${{ runner.os }}-${{ github.sha }}
-          restore-keys: turbo-${{ github.job }}-${{ matrix.group }}-${{ runner.os }}-
+          key: turbo-${{ github.job }}-${{ matrix.group }}${{ matrix.leg }}-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ github.job }}-${{ matrix.group }}${{ matrix.leg }}-${{ runner.os }}-
 
       - name: verify
-        run: bunx turbo run lint build test --continue --concurrency=100% ${{ matrix.filter }} ${{ needs.changes.outputs.scope }}
+        if: matrix.tasks
+        run: bunx turbo run ${{ matrix.tasks }} --continue --concurrency=100% ${{ matrix.filter }} ${{ needs.changes.outputs.scope }}
 
       - name: index
-        if: matrix.group == 'harness' && (success() || failure())
+        if: matrix.group == 'lint' && (success() || failure())
         run: bun run index -- --check
+
+      - name: nextest
+        if: matrix.leg
+        run: command -v cargo-nextest >/dev/null || cargo install cargo-nextest --version 0.9.152 --locked
+
+      - name: tests
+        if: matrix.leg
+        run: bun scripts/partition.ts ${{ matrix.leg }} 4 ${{ needs.changes.outputs.tested }}
+
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-${{ matrix.group }}${{ matrix.leg }}-${{ runner.os }}-${{ github.sha }}
 
   catalog:
     needs: changes
     if: needs.changes.outputs.catalog == 'true'
     runs-on: macos-latest
+    timeout-minutes: 15
     env:
       BLOSSOM_CATALOG: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
@@ -245,6 +297,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.macos == 'true'
     runs-on: macos-26
+    timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
     steps:
@@ -266,7 +319,7 @@ jobs:
       - name: bootstrap
         run: bun run bootstrap
 
-      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: .turbo/cache
           key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
@@ -279,10 +332,17 @@ jobs:
         timeout-minutes: 2
         run: apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --selftest
 
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: .turbo/cache
+          key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
+
   compatibility:
     needs: changes
     if: needs.changes.outputs.compatibility == 'true'
     runs-on: macos-15
+    timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.app/Contents/Developer
     steps:
@@ -323,6 +383,7 @@ jobs:
     if: always()
     needs: [changes, repository, typescript, rust, landing, plugins, catalog, macos, compatibility]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions: {}
     steps:
       - name: verify

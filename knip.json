@@ -32,7 +32,7 @@
       "ignoreDependencies": ["@blossom/contract"]
     },
     "scripts": {
-      "entry": ["bundle.ts", "release.ts", "tests/*.ts"]
+      "entry": ["bundle.ts", "partition.ts", "release.ts", "tests/*.ts"]
     },
     "sdks/schema": {
       "ignoreDependencies": ["@blossom/contract"]

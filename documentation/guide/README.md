@@ -20,3 +20,5 @@ Blossom is an open source (MIT) macOS control center that lives in the MacBook n
 ## Reference and project
 
 - **[Troubleshooting](troubleshooting.md)**, **[Changelog](../changelog.md)**, and **[Contributing](../contributing.md)**.
+- **[About Blossom](about.md)** and **[Contact](contact.md)** — Who makes Blossom, and where to ask, report a bug or report a security problem.
+- **[Website API](api.md)** — Search this documentation and read the latest release from a script or an assistant.
