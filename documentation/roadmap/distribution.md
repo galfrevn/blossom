@@ -107,7 +107,7 @@ The Mac App Store, and the official Homebrew cask repository. Intel Macs. Window
 ### A Homebrew tap
 
 - Layers: a separate repository for the tap, `galfrevn/homebrew-blossom`, which the maintainer creates.
-- `brew install galfrevn/blossom/blossom` installs the release build into `/Applications`. The cask names the archive of the release by its version and its `sha256`, says `depends_on arch: :arm64` and `depends_on macos: ">= :sonoma"`, the deployment target of `project.yml`, and `auto_updates true`, and its caveats say that `brew uninstall` removes only the app.
+- `brew install galfrevn/blossom/blossom` installs the release build into `/Applications`. The cask names the archive of the release by its version and its `sha256`, says `depends_on arch: :arm64` and `depends_on macos: :sonoma`, which Homebrew reads as Sonoma or later, the deployment target of `project.yml`, and `auto_updates true`, and its caveats say that `brew uninstall` removes only the app.
 - **Taking everything out.** `brew uninstall --zap` runs the `zap` of the cask. An uninstall mode of the app itself, `Blossom --uninstall`, says what it will remove before it removes it; see [../decisions/removal.md](../decisions/removal.md). The caveats point to it, and the `zap` stays a list of paths Homebrew moves to the Trash, kept short and owned by Blossom alone: never the files of the tools whose hooks Blossom wrote, which only the app knows how to edit. The folder of its data holds the backups `--uninstall` keeps on purpose, so the `zap` trashes it rather than deleting it: they stay in the Trash until it is emptied. The other three paths are what Sparkle and the system write for the bundle identifier, `dev.blossom.macos`: its defaults, where Sparkle keeps the time of its last check, the cache it downloads updates into, and the storage of its web requests.
 - The cask, `Casks/blossom.rb` in the tap, ready to paste once the first release is published, with the version and the sum of that release:
 
@@ -123,7 +123,7 @@ cask "blossom" do
 
   auto_updates true
   depends_on arch: :arm64
-  depends_on macos: ">= :sonoma"
+  depends_on macos: :sonoma
 
   app "Blossom.app"
 

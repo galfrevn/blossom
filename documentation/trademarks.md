@@ -69,7 +69,7 @@ The file draws the mark in the middle of a box of 716, about half as wide as the
 | `pi` | Pi | `pi`, Pi | <https://pi.dev> | none | none |
 | `github` | GitHub | `github`, GitHub | <https://github.com/logos> | none | <https://github.com/logos> |
 | `actions` | GitHub Actions | `githubactions`, GitHub Actions | <https://github.com/features/actions> | none | none |
-| `gitlab` | GitLab CI | `gitlab`, GitLab | <https://about.gitlab.com/press/press-kit/> | none | <https://about.gitlab.com/handbook/marketing/corporate-marketing/brand-activation/trademark-guidelines/> |
+| `gitlab` | GitLab CI | `gitlab`, GitLab | <https://about.gitlab.com/press/press-kit/> | none | <https://handbook.gitlab.com/handbook/marketing/brand-experience/trademark-guidelines/> |
 | `circleci` | CircleCI | `circleci`, CircleCI | <https://circleci.com/press> | none | none |
 | `jenkins` | Jenkins | `jenkins`, Jenkins | <https://get.jenkins.io/art/> | CC BY-SA 3.0 | <https://www.jenkins.io/press/> |
 | `buildkite` | Buildkite | `buildkite`, Buildkite | <https://buildkite.com/brand-assets> | none | <https://buildkite.com/brand-assets> |
