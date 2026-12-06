@@ -78,16 +78,15 @@ struct WhatChangedTests {
       ReplyBench.reply(
         isWorking: false, changes: Self.changes(count: 3), canJumpToTerminal: canJump)
     ) { $0.showsTheReply() }
-    let field = try #require(bench.field)
-    let belowTheTopOfTheField = CGRect(
-      x: 0, y: 0, width: bench.canvas.width, height: field.maxY)
 
     try await Eventually.click(
       in: bench.panel, within: { bench.region?.frame },
       along: {
         Eventually.down($0.maxX - ThemeSpacing.panelEdge - ThemeSizes.control / 2, of: $0)
       },
-      avoiding: { belowTheTopOfTheField },
+      avoiding: {
+        bench.field.map { CGRect(x: 0, y: 0, width: bench.canvas.width, height: $0.maxY) }
+      },
       until: { !bench.sent.isEmpty }
     )
 
