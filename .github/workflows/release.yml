@@ -1,4 +1,5 @@
-name: release
+name: Release
+run-name: "${{ inputs.version && format('Release {0}', inputs.version) || format('Rehearse the release for #{0}', github.event.pull_request.number) }}"
 
 on:
   workflow_dispatch:
@@ -10,6 +11,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/release.yml"
+      - ".github/actions/setup/**"
       - "scripts/release.ts"
       - "apps/macos/project.yml"
       - "apps/macos/package.json"
@@ -31,30 +33,31 @@ env:
   SPARKLE_SHA256: 1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
   AUTHORITY_SHA256: f16cd3c54c7f83cea4bf1a3e6a0819c8aaa8e4a1528fd144715f350643d2df3a
   TAG: v${{ inputs.version }}
+  DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+  TURBO_LOG_ORDER: stream
 
 jobs:
   check:
-    runs-on: macos-26
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    name: Check Version and Changelog
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     outputs:
       commit: ${{ steps.check.outputs.commit }}
       version: ${{ steps.check.outputs.version }}
       notes: ${{ steps.check.outputs.notes }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the whole history
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - name: Install Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version-file: package.json
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - name: check
+      - name: Check the version, the history, the changelog and the keys
         id: check
         run: |
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
@@ -69,44 +72,57 @@ jobs:
           fi
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: bootstrap
+  test:
+    name: Test Every Workspace
+    needs: check
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      - name: Check out the commit that was checked
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.check.outputs.commit }}
+          persist-credentials: false
+
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
+
+      - name: Install the toolchain and the build tools
         run: bun run bootstrap
 
-      - name: adapters
+      - name: Lint, build and test the adapters, one task at a time
         run: bunx turbo run lint build test --continue --concurrency=1 --filter='./adapters/*' --filter=./sdks/adapter
 
-      - name: everything else
+      - name: Lint, build and test every other workspace
         run: bunx turbo run generate lint build test --continue --filter='!./adapters/*' --filter='!./sdks/adapter'
 
   build:
+    name: Build and Pack
     needs: check
     runs-on: macos-26
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
+    timeout-minutes: 90
     outputs:
       version: ${{ needs.check.outputs.version }}
       sums: ${{ steps.pack.outputs.sums }}
       signing: ${{ steps.signing.outputs.sums }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the commit that was checked
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ needs.check.outputs.commit }}
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: package.json
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - name: bootstrap
+      - name: Install the toolchain and the build tools
         run: bun run bootstrap
 
-      - name: build
+      - name: Build the app in Release
         run: bunx turbo run release --filter=@blossom/macos
 
-      - name: pack
+      - name: Pack the app and check the one inside the archive
         id: pack
         timeout-minutes: 5
         run: |
@@ -116,13 +132,13 @@ jobs:
             bun scripts/release.ts pack apps/macos/build/Build/Products/Release/Blossom.app "$RUNNER_TEMP/release" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: notes
+      - name: Compare the notes with the ones that were checked
         env:
           CHECKED: ${{ needs.check.outputs.notes }}
           PACKED: ${{ steps.pack.outputs.notes }}
         run: test "$CHECKED" = "$PACKED"
 
-      - name: signing
+      - name: Collect the entitlements and the profile
         id: signing
         run: |
           mkdir "$RUNNER_TEMP/signing"
@@ -131,14 +147,16 @@ jobs:
           shasum -a 256 application.entitlements runtime.entitlements developer.provisionprofile > sums.txt
           echo "sums=$(shasum -a 256 sums.txt | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Upload the archive, the feed and the notes
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: built
           path: ${{ runner.temp }}/release
           if-no-files-found: error
           retention-days: 7
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Upload the entitlements and the profile
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: signing
           path: ${{ runner.temp }}/signing
@@ -146,27 +164,30 @@ jobs:
           retention-days: 7
 
   notarize:
-    needs: build
+    name: Sign and Notarize
+    needs: [build, test]
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
+    timeout-minutes: 90
     environment: release
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
       VERSION: ${{ needs.build.outputs.version }}
     outputs:
       notarized: ${{ steps.pack.outputs.notarized }}
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Download the archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: built
           path: ${{ runner.temp }}/built
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Download the entitlements and the profile
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: signing
           path: ${{ runner.temp }}/signing
 
-      - name: sums
+      - name: Check both artifacts against the sums of the build
         working-directory: ${{ runner.temp }}
         env:
           BUILT: ${{ needs.build.outputs.sums }}
@@ -177,11 +198,11 @@ jobs:
           (cd built && shasum -a 256 -c sums.txt)
           (cd signing && shasum -a 256 -c sums.txt)
 
-      - name: unpack
+      - name: Unpack the app
         working-directory: ${{ runner.temp }}
         run: ditto -x -k "built/Blossom-$VERSION.zip" unpacked
 
-      - name: sign
+      - name: Sign the app with the Developer ID
         working-directory: ${{ runner.temp }}
         env:
           CERTIFICATE: ${{ secrets.DEVELOPER_ID_CERTIFICATE }}
@@ -197,7 +218,7 @@ jobs:
           curl --fail --location --silent --show-error --output authority.cer https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer
           echo "$AUTHORITY_SHA256  authority.cer" | shasum -a 256 -c
           security import authority.cer -k "$keychain"
-          printf '%s' "$CERTIFICATE" | base64 --decode > certificate.p12
+          (umask 077 && printf '%s' "$CERTIFICATE" | base64 --decode > certificate.p12)
           security import certificate.p12 -k "$keychain" -f pkcs12 -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
           identity=$(security find-identity -v -p codesigning "$keychain" | awk '/"Developer ID Application: / { print $2; exit }')
@@ -215,7 +236,7 @@ jobs:
           sign --entitlements signing/application.entitlements "$application"
           codesign --verify --deep --strict "$application"
 
-      - name: notarize
+      - name: Notarize the app and staple the ticket
         working-directory: ${{ runner.temp }}
         timeout-minutes: 60
         env:
@@ -227,8 +248,9 @@ jobs:
           (umask 077 && printf '%s' "$KEY" > notary.p8)
           ditto -c -k --keepParent unpacked/Blossom.app submission.zip
           xcrun notarytool submit submission.zip --key notary.p8 --key-id "$KEY_IDENTIFIER" --issuer "$ISSUER" --wait --output-format json > submission.json || true
-          submission=$(jq -r .id submission.json)
-          status=$(jq -r .status submission.json)
+          submission=$(jq -r '.id // empty' submission.json 2> /dev/null || true)
+          status=$(jq -r '.status // empty' submission.json 2> /dev/null || true)
+          test -n "$submission" || { echo "the notary took no submission"; cat submission.json; exit 1; }
           echo "submission $submission: $status"
           if [ "$status" != Accepted ]; then
             xcrun notarytool log "$submission" --key notary.p8 --key-id "$KEY_IDENTIFIER" --issuer "$ISSUER"
@@ -236,7 +258,7 @@ jobs:
           fi
           xcrun stapler staple unpacked/Blossom.app
 
-      - name: pack
+      - name: Pack the notarized app
         id: pack
         working-directory: ${{ runner.temp }}
         run: |
@@ -244,7 +266,8 @@ jobs:
           ditto -c -k --keepParent unpacked/Blossom.app notarized/Blossom.zip
           echo "notarized=$(shasum -a 256 notarized/Blossom.zip | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Upload the notarized app
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: notarized
           path: ${{ runner.temp }}/notarized
@@ -252,31 +275,35 @@ jobs:
           retention-days: 7
 
   verify:
+    name: Verify the Notarized App
     needs: [check, notarize]
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
+    timeout-minutes: 30
     env:
-      DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
       VERSION: ${{ needs.check.outputs.version }}
     outputs:
       version: ${{ needs.check.outputs.version }}
       sums: ${{ steps.pack.outputs.sums }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the commit that was checked
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ needs.check.outputs.commit }}
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+      - name: Install Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
           bun-version-file: package.json
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Download the notarized app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: notarized
           path: ${{ runner.temp }}/notarized
 
-      - name: unpack
+      - name: Check the notarized app against its sum and unpack it
         working-directory: ${{ runner.temp }}
         env:
           NOTARIZED: ${{ needs.notarize.outputs.notarized }}
@@ -284,18 +311,18 @@ jobs:
           test "$(shasum -a 256 notarized/Blossom.zip | cut -d ' ' -f 1)" = "$NOTARIZED"
           ditto -x -k notarized/Blossom.zip unpacked
 
-      - name: pack
+      - name: Pack the release and check the app inside the archive
         id: pack
         timeout-minutes: 5
         run: bun scripts/release.ts pack "$RUNNER_TEMP/unpacked/Blossom.app" "$RUNNER_TEMP/release" "$TAG" >> "$GITHUB_OUTPUT"
 
-      - name: notes
+      - name: Compare the notes with the ones that were checked
         env:
           CHECKED: ${{ needs.check.outputs.notes }}
           PACKED: ${{ steps.pack.outputs.notes }}
         run: test "$CHECKED" = "$PACKED"
 
-      - name: gatekeeper
+      - name: Check Gatekeeper, the ticket and the hardened runtime
         working-directory: ${{ runner.temp }}
         run: |
           ditto -x -k "release/Blossom-$VERSION.zip" shipped
@@ -313,7 +340,8 @@ jobs:
             grep -Eq "flags=0x[0-9a-f]+\([^)]*runtime" <<< "$details" || { echo "$code has no hardened runtime"; exit 1; }
           done
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Upload the release
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: release
           path: ${{ runner.temp }}/release
@@ -321,20 +349,23 @@ jobs:
           retention-days: 7
 
   sign:
+    name: Sign the Update
     needs: verify
     if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
+    timeout-minutes: 15
     environment: release
     outputs:
       signature: ${{ steps.sign.outputs.signature }}
       length: ${{ steps.sign.outputs.length }}
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Download the release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: release
           path: ${{ runner.temp }}/release
 
-      - name: sums
+      - name: Check the release against the sums of the verification
         working-directory: ${{ runner.temp }}/release
         env:
           SUMS: ${{ needs.verify.outputs.sums }}
@@ -342,7 +373,7 @@ jobs:
           test "$(shasum -a 256 sums.txt | cut -d ' ' -f 1)" = "$SUMS"
           shasum -a 256 -c sums.txt
 
-      - name: sparkle
+      - name: Download the signing tool of Sparkle
         working-directory: ${{ runner.temp }}
         run: |
           curl --fail --location --silent --show-error --output sparkle.tar.xz "https://github.com/sparkle-project/Sparkle/releases/download/$SPARKLE_VERSION/Sparkle-$SPARKLE_VERSION.tar.xz"
@@ -350,7 +381,7 @@ jobs:
           mkdir sparkle
           tar -xf sparkle.tar.xz -C sparkle ./bin/sign_update
 
-      - name: sign
+      - name: Sign the archive for Sparkle
         id: sign
         working-directory: ${{ runner.temp }}
         env:
@@ -362,21 +393,24 @@ jobs:
           echo "length=$(stat -f %z "$ARCHIVE")" >> "$GITHUB_OUTPUT"
 
   publish:
+    name: Publish the Draft
     needs: [check, verify, sign]
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.verify.outputs.version }}
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Download the release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: release
           path: ${{ runner.temp }}/release
 
-      - name: sums
+      - name: Check the release against the sums of the verification
         working-directory: ${{ runner.temp }}/release
         env:
           SUMS: ${{ needs.verify.outputs.sums }}
@@ -384,14 +418,14 @@ jobs:
           test "$(shasum -a 256 sums.txt | cut -d ' ' -f 1)" = "$SUMS"
           shasum -a 256 -c sums.txt
 
-      - name: tag
+      - name: Check that the tag still does not exist
         run: |
           if git ls-remote --exit-code --tags "https://github.com/$GITHUB_REPOSITORY" "refs/tags/$TAG" > /dev/null; then
             echo "$TAG was released while this run went on"
             exit 1
           fi
 
-      - name: feed
+      - name: Write the signature into the feed
         working-directory: ${{ runner.temp }}/release
         env:
           SIGNATURE: ${{ needs.sign.outputs.signature }}
@@ -402,16 +436,24 @@ jobs:
           test "$(grep -c "length=\"$LENGTH\" type=\"application/octet-stream\" sparkle:edSignature=\"\"" appcast.xml)" = 1
           sed -i "s|sparkle:edSignature=\"\"|sparkle:edSignature=\"$SIGNATURE\"|" appcast.xml
 
-      - name: draft
+      - name: Create the draft of the release
         working-directory: ${{ runner.temp }}/release
         env:
           COMMIT: ${{ needs.check.outputs.commit }}
         run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --target "$COMMIT" --title "Blossom $VERSION" --notes-file notes.md "Blossom-$VERSION.zip" appcast.xml
 
-      - name: compare
+      - name: Compare what the draft holds with what was signed
         working-directory: ${{ runner.temp }}/release
         run: |
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir downloaded
           test "$(find downloaded -type f | wc -l)" -eq 2
           grep " Blossom-$VERSION.zip\$" sums.txt | (cd downloaded && shasum -a 256 -c)
           cmp appcast.xml downloaded/appcast.xml
+
+      - name: Say where the draft is
+        run: |
+          {
+            echo "### Blossom $VERSION is a draft"
+            echo
+            echo "Publish it from https://github.com/$GITHUB_REPOSITORY/releases; GitHub creates the tag \`$TAG\` then."
+          } >> "$GITHUB_STEP_SUMMARY"

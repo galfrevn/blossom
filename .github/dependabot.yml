@@ -5,6 +5,7 @@ updates:
     directories:
       - /
       - /.github/actions/rust
+      - /.github/actions/setup
     schedule:
       interval: weekly
     commit-message:
