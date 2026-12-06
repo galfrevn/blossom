@@ -258,7 +258,11 @@ jobs:
             leg: 3
           - group: tests
             leg: 4
-    name: Plugins (${{ matrix.group }}${{ matrix.leg && format(' {0} of 4', matrix.leg) || '' }})
+          - group: tests
+            leg: 5
+          - group: tests
+            leg: 6
+    name: Plugins (${{ matrix.group }}${{ matrix.leg && format(' {0} of 6', matrix.leg) || '' }})
     steps:
       - name: Check out the commit and its parent
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -289,9 +293,15 @@ jobs:
         if: matrix.group == 'lint' && (success() || failure())
         run: bun run index -- --check
 
-      - name: Install cargo-nextest
+      - name: Download cargo-nextest and check its sum
         if: matrix.leg
-        run: command -v cargo-nextest >/dev/null || cargo install cargo-nextest --version 0.9.152 --locked
+        env:
+          ARCHIVE: https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.152/cargo-nextest-0.9.152-x86_64-unknown-linux-gnu.tar.gz
+          SUM: d039b43c3e0958441b6ad0a39c8884d018b3d2e8fb9928f209074b1100b5e17a
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/nextest.tar.gz" "$ARCHIVE"
+          echo "$SUM  $RUNNER_TEMP/nextest.tar.gz" | sha256sum --check
+          tar xzf "$RUNNER_TEMP/nextest.tar.gz" -C ~/.cargo/bin
 
       - name: Run this share of the tests
         if: matrix.leg
@@ -300,7 +310,7 @@ jobs:
           TESTED: ${{ needs.changes.outputs.tested }}
         run: |
           read -ra tested <<< "$TESTED"
-          bun scripts/partition.ts "$LEG" 4 "${tested[@]}"
+          bun scripts/partition.ts "$LEG" 6 "${tested[@]}"
 
       - name: Save the turbo cache
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830

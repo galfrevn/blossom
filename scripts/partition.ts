@@ -131,7 +131,7 @@ if (import.meta.main) {
         "--profile",
         "ci",
         "--partition",
-        `count:${index}/${count}`,
+        `slice:${index}/${count}`,
         ...packages.flatMap((name) => ["--package", name]),
       ]) && isGreen;
   }
