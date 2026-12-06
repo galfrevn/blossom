@@ -1,4 +1,4 @@
-name: catalog
+name: Catalog
 
 on:
   push:
@@ -9,6 +9,7 @@ on:
       - "apps/catalog/**"
       - "Cargo.toml"
       - ".github/workflows/catalog.yml"
+      - ".github/actions/setup/**"
   workflow_dispatch:
 
 permissions:
@@ -18,32 +19,32 @@ concurrency:
   group: catalog-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
+env:
+  BLOSSOM_CATALOG: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+
 jobs:
   build:
+    name: Build
     runs-on: macos-latest
-    env:
-      BLOSSOM_CATALOG: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+    timeout-minutes: 30
     outputs:
       changed: ${{ steps.build.outputs.changed }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: package.json
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Restore the cargo cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
           shared-key: catalog
-          cache-on-failure: true
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - name: build
+      - name: Build what is new in the catalog
         id: build
         run: |
           bun run catalog build
@@ -51,9 +52,11 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing changed in the catalog, so nothing is signed or deployed." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Upload the catalog
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: steps.build.outputs.changed == 'true'
         with:
           name: catalog
@@ -61,7 +64,8 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Upload the index alone, to be signed
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: steps.build.outputs.changed == 'true'
         with:
           name: index
@@ -70,17 +74,20 @@ jobs:
           retention-days: 30
 
   sign:
+    name: Sign the Index
     needs: build
     if: github.ref == 'refs/heads/main' && needs.build.outputs.changed == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     environment: catalog
     permissions: {}
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Download the index
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: index
 
-      - name: sign
+      - name: Sign the index
         shell: bash
         env:
           CATALOG_KEY: ${{ secrets.CATALOG_KEY }}
@@ -101,7 +108,8 @@ jobs:
           openssl pkeyutl -sign -rawin -keyform DER -inkey "$folder/private" -in index.json -out "$folder/signature"
           od -An -v -tx1 "$folder/signature" | tr -d ' \n' > index.sig
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Upload the signature
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: signature
           path: index.sig
@@ -109,47 +117,50 @@ jobs:
           retention-days: 30
 
   verify:
+    name: Verify the Signed Catalog
     needs: sign
     runs-on: macos-latest
-    env:
-      BLOSSOM_CATALOG: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: package.json
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Restore the cargo cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
           shared-key: catalog
           save-if: false
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Download the catalog
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: catalog
           path: apps/catalog/public
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Download the signature
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: signature
           path: apps/catalog/public
 
-      - name: verify
+      - name: Verify the catalog against its signature
         run: bun run catalog verify
 
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+      - name: Upload the site for Pages
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: apps/catalog/public
 
   deploy:
+    name: Deploy to GitHub Pages
     needs: verify
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -157,5 +168,6 @@ jobs:
       pages: write
       id-token: write
     steps:
-      - id: deploy
+      - name: Deploy the site
+        id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

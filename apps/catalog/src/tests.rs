@@ -150,7 +150,7 @@ fn signing_step() -> String {
     let text = fs::read_to_string(workflow).unwrap();
     let lines: Vec<&str> = text
         .lines()
-        .skip_while(|line| line.trim() != "- name: sign")
+        .skip_while(|line| line.trim() != "- name: Sign the index")
         .skip_while(|line| line.trim() != "run: |")
         .collect();
     let depth = |line: &str| line.len() - line.trim_start().len();
