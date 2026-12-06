@@ -52,6 +52,7 @@ enum Eventually {
   }
 
   static func click(in window: NSWindow, at point: CGPoint) {
+    guard !isInAnEditor(point, of: window) else { return }
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
       let event = NSEvent.mouseEvent(
         with: type, location: point, modifierFlags: [],
@@ -61,5 +62,16 @@ enum Eventually {
         window.sendEvent(event)
       }
     }
+  }
+
+  private static func isInAnEditor(_ point: CGPoint, of window: NSWindow) -> Bool {
+    var view = window.contentView?.superview?.hitTest(point)
+    while let current = view {
+      if current is NSTextView {
+        return true
+      }
+      view = current.superview
+    }
+    return false
   }
 }
