@@ -1,9 +1,11 @@
-name: ci
+name: Continuous Integration
 
 on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -19,10 +21,16 @@ env:
 
 jobs:
   changes:
+    name: Detect Changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
+      tree: ${{ steps.scope.outputs.tree }}
+      repository: ${{ steps.scope.outputs.repository }}
       typescript: ${{ steps.scope.outputs.typescript }}
       rust: ${{ steps.scope.outputs.rust }}
       landing: ${{ steps.scope.outputs.landing }}
@@ -32,34 +40,54 @@ jobs:
       macos: ${{ steps.scope.outputs.macos }}
       compatibility: ${{ steps.scope.outputs.compatibility }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the commit and its parent
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 2
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: package.json
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - name: scope
+      - name: Decide which jobs run
         id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          REPOSITORY: ${{ github.repository_id }}
         run: |
-          compared=$(git diff --name-only "$TURBO_SCM_BASE" HEAD)
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! grep -q '^\.github/' <<< "$compared"; then
+          compared=$(git diff --name-only --no-renames "$TURBO_SCM_BASE" HEAD)
+          tree=$(git rev-parse 'HEAD^{tree}')
+          nothing='{"packages":{"items":[]}}'
+          everything=false
+          passed=
+          if [ "$GITHUB_EVENT_NAME" = schedule ] || grep -Eq '^\.github/(workflows|actions)/' <<< "$compared"; then
+            everything=true
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            if [ "$(git rev-parse HEAD^1)" = "$BEFORE" ]; then
+              passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=passed-$tree" | jq -r --argjson repository "$REPOSITORY" '[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == $repository)][0].workflow_run.id // empty' || true)
+            else
+              everything=true
+            fi
+          fi
+          if [ -n "$passed" ]; then
+            echo "Run $passed of a pull request passed with this same tree, so no job runs it again." >> "$GITHUB_STEP_SUMMARY"
+            scope=--affected
+            compared=
+            changed=
+            packages=$nothing
+          elif [ "$everything" = true ]; then
+            scope=--force
+            changed=$(git ls-files)
+            packages=$(bunx turbo ls --output=json)
+          else
             scope=--affected
             changed=$(grep -v '\.md$' <<< "$compared" || true)
             if [ -n "$changed" ]; then
               packages=$(bunx turbo ls --affected --output=json)
             else
-              packages='{"packages":{"items":[]}}'
+              packages=$nothing
             fi
-          else
-            scope=--force
-            changed=$(git ls-files)
-            packages=$(bunx turbo ls --output=json)
           fi
           affected=$(printf '%s' "$packages" | jq -r '.packages.items[].path')
           unchecked=$(grep -Ev '^(adapters/|sdks/|crates/|plugins/|apps/|scripts$|$)' <<< "$affected" || true)
@@ -75,6 +103,8 @@ jobs:
           fi
           {
             echo "scope=$scope"
+            echo "tree=$tree"
+            echo "repository=$([ -z "$passed" ] && echo true || echo false)"
             echo "typescript=$(matches "$affected" '^(adapters/|sdks/adapter$)')"
             echo "rust=$(matches "$(grep -Ev '^apps/(macos|landing)$' <<< "$affected")" '^(crates/|apps/)')"
             echo "landing=$(matches "$affected"$'\n'"$compared" '^(apps/landing$|apps/landing/|documentation/|README\.md$|adapters/[^/]+/(README\.md|package\.json)$|apps/macos/resources/logos/catalog\.json$)')"
@@ -82,106 +112,110 @@ jobs:
             echo "tested=$(grep -E '^(plugins/[^/]+|sdks/harness)$' <<< "$partitioned" | tr '\n' ' ' || true)"
             echo "catalog=$(matches "$affected" '^(plugins/|adapters/|sdks/|apps/catalog$)')"
             echo "macos=$(matches "$changed" '^(apps/macos/|crates/|Cargo\.(toml|lock)$|rust-toolchain\.toml$|turbo\.json$|package\.json$|bun\.lock$|scripts/(bootstrap\.sh|bundle\.ts)$)')"
-            echo "compatibility=$(matches "$changed" '^(\.github/|apps/macos/project\.yml$)')"
+            echo "compatibility=$(matches "$changed" '^(\.github/(workflows|actions)/|apps/macos/project\.yml$)')"
           } | tee -a "$GITHUB_OUTPUT"
 
   repository:
+    name: Repository
+    needs: changes
+    if: needs.changes.outputs.repository == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: package.json
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - name: verify
+      - name: Lint the repository and test the scripts
         run: bunx turbo run lint test --filter=@blossom/scripts
 
   typescript:
+    name: Adapters
     needs: changes
     if: needs.changes.outputs.typescript == 'true'
     runs-on: macos-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the commit and its parent
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 2
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: package.json
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - name: verify
-        run: bunx turbo run lint build test --continue --concurrency=1 --filter='./adapters/*' --filter=./sdks/adapter ${{ needs.changes.outputs.scope }}
+      - name: Lint, build and test the adapters, one task at a time
+        env:
+          SCOPE: ${{ needs.changes.outputs.scope }}
+        run: bunx turbo run lint build test --continue --concurrency=1 --filter='./adapters/*' --filter=./sdks/adapter "$SCOPE"
 
   rust:
+    name: Rust Crates
     needs: changes
     if: needs.changes.outputs.rust == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the commit and its parent
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 2
           persist-credentials: false
 
-      - uses: ./.github/actions/rust
+      - name: Install Rust and restore the cargo cache
+        uses: ./.github/actions/rust
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: package.json
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+      - name: Restore the turbo cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: .turbo/cache
           key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
           restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
 
-      - name: crates
-        run: bunx turbo run lint build test --continue --concurrency=100% --filter='./crates/*' --filter='./apps/*' --filter='!@blossom/bridge' --filter='!@blossom/macos' --filter='!@blossom/landing' ${{ needs.changes.outputs.scope }}
+      - name: Lint, build and test the crates and the apps in Rust
+        env:
+          SCOPE: ${{ needs.changes.outputs.scope }}
+        run: bunx turbo run lint build test --continue --concurrency=100% --filter='./crates/*' --filter='./apps/*' --filter='!@blossom/bridge' --filter='!@blossom/macos' --filter='!@blossom/landing' "$SCOPE"
 
-      - name: bridge
+      - name: Lint and test the bridge
         if: success() || failure()
-        run: bunx turbo run lint test --continue --concurrency=100% --filter=@blossom/bridge ${{ needs.changes.outputs.scope }}
+        env:
+          SCOPE: ${{ needs.changes.outputs.scope }}
+        run: bunx turbo run lint test --continue --concurrency=100% --filter=@blossom/bridge "$SCOPE"
 
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+      - name: Save the turbo cache
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
         if: github.ref == 'refs/heads/main'
         with:
           path: .turbo/cache
           key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
 
   landing:
+    name: Landing Page
     needs: changes
     if: needs.changes.outputs.landing == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the commit and its parent
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 2
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: package.json
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+      - name: Restore the turbo cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: |
             .turbo/cache
@@ -189,10 +223,11 @@ jobs:
           key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
           restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
 
-      - name: verify
-        run: bunx turbo run lint build --filter=@blossom/landing
+      - name: Lint and build the landing page
+        run: bunx turbo run lint build --filter=@blossom/landing ${{ needs.changes.outputs.scope == '--force' && '--force' || '' }}
 
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+      - name: Save the turbo cache
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
         if: github.ref == 'refs/heads/main'
         with:
           path: |
@@ -223,51 +258,69 @@ jobs:
             leg: 3
           - group: tests
             leg: 4
-    name: plugins (${{ matrix.group }}${{ matrix.leg && format(' {0}/4', matrix.leg) || '' }})
+          - group: tests
+            leg: 5
+          - group: tests
+            leg: 6
+    name: Plugins (${{ matrix.group }}${{ matrix.leg && format(' {0} of 6', matrix.leg) || '' }})
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the commit and its parent
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 2
           persist-credentials: false
 
-      - uses: ./.github/actions/rust
+      - name: Install Rust and restore the cargo cache
+        uses: ./.github/actions/rust
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: package.json
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+      - name: Restore the turbo cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: .turbo/cache
           key: turbo-${{ github.job }}-${{ matrix.group }}${{ matrix.leg }}-${{ runner.os }}-${{ github.sha }}
           restore-keys: turbo-${{ github.job }}-${{ matrix.group }}${{ matrix.leg }}-${{ runner.os }}-
 
-      - name: verify
+      - name: Run ${{ matrix.tasks }} with turbo
         if: matrix.tasks
-        run: bunx turbo run ${{ matrix.tasks }} --continue --concurrency=100% ${{ matrix.filter }} ${{ needs.changes.outputs.scope }}
+        env:
+          SCOPE: ${{ needs.changes.outputs.scope }}
+        run: bunx turbo run ${{ matrix.tasks }} --continue --concurrency=100% ${{ matrix.filter }} "$SCOPE"
 
-      - name: index
+      - name: Check the index of the plugins against every manifest
         if: matrix.group == 'lint' && (success() || failure())
         run: bun run index -- --check
 
-      - name: nextest
+      - name: Download cargo-nextest and check its sum
         if: matrix.leg
-        run: command -v cargo-nextest >/dev/null || cargo install cargo-nextest --version 0.9.152 --locked
+        env:
+          ARCHIVE: https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.152/cargo-nextest-0.9.152-x86_64-unknown-linux-gnu.tar.gz
+          SUM: d039b43c3e0958441b6ad0a39c8884d018b3d2e8fb9928f209074b1100b5e17a
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/nextest.tar.gz" "$ARCHIVE"
+          echo "$SUM  $RUNNER_TEMP/nextest.tar.gz" | sha256sum --check
+          tar xzf "$RUNNER_TEMP/nextest.tar.gz" -C ~/.cargo/bin
 
-      - name: tests
+      - name: Run this share of the tests
         if: matrix.leg
-        run: bun scripts/partition.ts ${{ matrix.leg }} 4 ${{ needs.changes.outputs.tested }}
+        env:
+          LEG: ${{ matrix.leg }}
+          TESTED: ${{ needs.changes.outputs.tested }}
+        run: |
+          read -ra tested <<< "$TESTED"
+          bun scripts/partition.ts "$LEG" 6 "${tested[@]}"
 
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+      - name: Save the turbo cache
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
         if: github.ref == 'refs/heads/main'
         with:
           path: .turbo/cache
           key: turbo-${{ github.job }}-${{ matrix.group }}${{ matrix.leg }}-${{ runner.os }}-${{ github.sha }}
 
   catalog:
+    name: Catalog Versions
     needs: changes
     if: needs.changes.outputs.catalog == 'true'
     runs-on: macos-latest
@@ -275,25 +328,24 @@ jobs:
     env:
       BLOSSOM_CATALOG: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: package.json
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Restore the cargo cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - name: check
+      - name: Check that what changed carries a new version
         run: bun run catalog check
 
   macos:
+    name: macOS App
     needs: changes
     if: needs.changes.outputs.macos == 'true'
     runs-on: macos-26
@@ -301,44 +353,45 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.5.app/Contents/Developer
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: package.json
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Restore the cargo cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - name: bootstrap
+      - name: Install the toolchain and the build tools
         run: bun run bootstrap
 
-      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+      - name: Restore the turbo cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
           path: .turbo/cache
           key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
           restore-keys: turbo-${{ github.job }}-${{ runner.os }}-
 
-      - name: verify
+      - name: Generate, lint, build and test the app
         run: bunx turbo run generate lint build test --continue --concurrency=100% --filter=@blossom/macos ${{ needs.changes.outputs.scope == '--force' && '--force' || '' }}
 
-      - name: selftest
+      - name: Run the self-test of the app that was built
         timeout-minutes: 2
         run: apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --selftest
 
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+      - name: Save the turbo cache
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
         if: github.ref == 'refs/heads/main'
         with:
           path: .turbo/cache
           key: turbo-${{ github.job }}-${{ runner.os }}-${{ github.sha }}
 
   compatibility:
+    name: Compatibility (Xcode 16)
     needs: changes
     if: needs.changes.outputs.compatibility == 'true'
     runs-on: macos-15
@@ -346,32 +399,31 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_16.app/Contents/Developer
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
 
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
-        with:
-          bun-version-file: package.json
+      - name: Install Bun and the dependencies
+        uses: ./.github/actions/setup
 
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Restore the cargo cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: install
-        run: bun install --frozen-lockfile
-
-      - name: bootstrap
+      - name: Install the toolchain and the build tools
         run: bun run bootstrap
 
-      - name: verify
+      - name: Generate, build and test the app with the oldest Xcode
         run: bunx turbo run generate build test --continue --concurrency=100% --filter=@blossom/macos --force
 
-      - name: selftest
+      - name: Run the self-test of the app that was built
         timeout-minutes: 2
         run: apps/macos/build/Build/Products/Debug/Blossom.app/Contents/MacOS/Blossom --selftest
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - name: Upload the crash reports
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: failure()
         with:
           name: crashes-${{ github.sha }}
@@ -380,12 +432,29 @@ jobs:
           retention-days: 7
 
   verify:
+    name: All Checks
     if: always()
     needs: [changes, repository, typescript, rust, landing, plugins, catalog, macos, compatibility]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: verify
+      - name: Fail when a job failed or was cancelled
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
+
+      - name: Write down the tree that passed
+        if: github.event_name == 'pull_request'
+        env:
+          TREE: ${{ needs.changes.outputs.tree }}
+        run: printf '%s\n' "$TREE" > passed
+
+      - name: Keep the note for the push that merges this tree
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: passed-${{ needs.changes.outputs.tree }}
+          path: passed
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7

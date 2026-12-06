@@ -110,7 +110,7 @@ GitHub Pages of this repository, at `https://galfrevn.github.io/blossom/`, the a
 
 ## Continuous integration
 
-`.github/workflows/catalog.yml`, a workflow of its own beside the pipeline, runs on a push to `main` that changes a plugin, an adapter, the tool or the list of revocations under `apps/catalog`, the root `Cargo.toml`, which holds the version of the crates that inherit it, or the workflow, and by hand. A change to an SDK, the core or the toolchain alone publishes nothing, since every version published is kept as it is, so it starts no run. Its jobs:
+`.github/workflows/catalog.yml`, a workflow of its own beside the pipeline, runs on a push to `main` that changes a plugin, an adapter, the tool or the list of revocations under `apps/catalog`, the root `Cargo.toml`, which holds the version of the crates that inherit it, the workflow or the action `.github/actions/setup` it uses, and by hand. A change to an SDK, the core or the toolchain alone publishes nothing, since every version published is kept as it is, so it starts no run. Its jobs:
 
 | Job | Runner | Holds | What it does |
 |---|---|---|---|
@@ -119,11 +119,11 @@ GitHub Pages of this repository, at `https://galfrevn.github.io/blossom/`, the a
 | `verify` | macOS | no secret, `contents: read` | Puts `catalog` and `signature` together in `apps/catalog/public`, runs `bun run catalog verify`, which reads what is published again, and hands the folder to Pages as its artifact. |
 | `deploy` | Linux | the environment `github-pages`, `pages: write` and `id-token: write` | Deploys that artifact. |
 
-`build` and `verify` set `BLOSSOM_CATALOG` to `https://<owner>.github.io/<repository>/`, so the tool reads the Pages of the repository it runs in; nothing is fetched by the workflow itself.
+The workflow sets `BLOSSOM_CATALOG` to `https://<owner>.github.io/<repository>/` for every job, so the tool, which `build` and `verify` run, reads the Pages of the repository it runs in; nothing is fetched by the workflow itself.
 
 A run on `main` is never cancelled by the next push: runs of the same branch share one group of concurrency, a newer push waits for the one that runs, and of several waiting only the newest starts, which builds everything merged until then. Only the run of another branch, started by hand, gives way to a newer one, and it never signs. A pull request runs none of this: the job `catalog` of the pipeline runs `bun run catalog check` against what is published, so a plugin or an adapter whose folder changed without a new version fails the pull request before it is merged. It compares folders, not bytes, so it would give the same answer on any runner; it stays on macOS beside `build`.
 
-The test `the_signing_step_of_the_workflow_signs_what_blossom_verifies`, in `apps/catalog/src/tests.rs`, reads the step `sign` from the workflow, runs it with `bash` on a catalog built with a key of its own, and checks the signature with the code of Blossom; a second test feeds it what is not a key. They need OpenSSL 3 or later, which macOS does not ship, so `cargo test` ignores them; with Homebrew's first in `PATH`:
+The test `the_signing_step_of_the_workflow_signs_what_blossom_verifies`, in `apps/catalog/src/tests.rs`, reads the step `Sign the index` from the workflow, runs it with `bash` on a catalog built with a key of its own, and checks the signature with the code of Blossom; a second test feeds it what is not a key. They need OpenSSL 3 or later, which macOS does not ship, so `cargo test` ignores them; with Homebrew's first in `PATH`:
 
 ```sh
 cargo test --package blossom-catalog -- --ignored signing_step
@@ -209,7 +209,7 @@ Users of older releases stay exposed to whoever holds the leaked key until they 
 - **A date of expiry.** The index would carry `expires`, a few weeks after it was signed; Blossom would refuse an index past it, and the workflow would sign again at least that often, on a schedule, also when nothing else changed. It closes the frozen index, and costs a publication every few weeks and a clock Blossom trusts.
 - **Plugins and adapters from outside this repository**, see [../decisions/catalog.md](../decisions/catalog.md).
 - **Going back by hand.** An adapter goes back to the version before only when the new one does not start. A way for the user to ask for an older version is not built, on purpose: a revocation and a newer version are how a bad version is replaced.
-- **Signing by hand.** Not a command any more. In an emergency, with continuous integration out of reach, the maintainer can run the step `sign` of `catalog.yml` himself, with an OpenSSL 3 or later, in a folder that holds the `index.json` of an artifact `catalog` and with `CATALOG_KEY="$(base64 < ~/Documents/blossom-catalog.key)"` in its environment, then check the result with `bun run catalog verify` from `apps/catalog/public`. Deploying it still needs the workflow, which is the only thing allowed to write to Pages.
+- **Signing by hand.** Not a command any more. In an emergency, with continuous integration out of reach, the maintainer can run the step `Sign the index` of `catalog.yml` himself, with an OpenSSL 3 or later, in a folder that holds the `index.json` of an artifact `catalog` and with `CATALOG_KEY="$(base64 < ~/Documents/blossom-catalog.key)"` in its environment, then check the result with `bun run catalog verify` from `apps/catalog/public`. Deploying it still needs the workflow, which is the only thing allowed to write to Pages.
 - **The packager.** `bun run catalog build` runs the `build` script of each adapter and reads `build/`; the packager and the reader of a package are those of [../architecture/adapters.md](../architecture/adapters.md). Every adapter of the repository declares `blossom.adapter` and builds with `blossom-adapter`, so the catalog publishes each, and the app brings them under `Contents/Resources/adapters`.
 
 ## What only the maintainer does
