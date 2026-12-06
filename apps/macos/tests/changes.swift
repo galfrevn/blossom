@@ -44,10 +44,10 @@ struct WhatChangedTests {
     }
 
     try await Eventually.wait(every: Eventually.drawing) {
-      bitmap(of: bench) != nil && !hasRemovedLines(in: bench)
+      hasDrawnTheTile(in: bench) && !hasRemovedLines(in: bench)
     }
     #expect(bench.height < height)
-    #expect(bitmap(of: bench) != nil)
+    #expect(hasDrawnTheTile(in: bench))
     #expect(!hasRemovedLines(in: bench))
   }
 
@@ -124,10 +124,18 @@ struct WhatChangedTests {
   }
 
   private func hasRemovedLines(in bench: ReplyBench) -> Bool {
+    hasRed(in: bench) { $0.minY + bench.model.notchSize.height..<$0.maxY }
+  }
+
+  private func hasDrawnTheTile(in bench: ReplyBench) -> Bool {
+    hasRed(in: bench) { $0.minY..<$0.minY + bench.model.notchSize.height }
+  }
+
+  private func hasRed(in bench: ReplyBench, between band: (CGRect) -> Range<CGFloat>) -> Bool {
     guard let region = bench.region?.frame, let bitmap = bitmap(of: bench) else { return false }
     let scale = CGFloat(bitmap.pixelsWide) / bench.canvas.width
     let columns = Int(region.minX * scale)..<Int(region.maxX * scale)
-    let rows = Int(region.minY * scale)..<Int(region.maxY * scale)
+    let rows = Int(band(region).lowerBound * scale)..<Int(band(region).upperBound * scale)
     return rows.contains { row in
       columns.contains { column in
         guard let pixel = bitmap.colorAt(x: column, y: row)?.usingColorSpace(.deviceRGB) else {
