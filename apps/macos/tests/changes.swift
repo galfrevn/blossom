@@ -43,8 +43,11 @@ struct WhatChangedTests {
       $0.showsTheReply() && $0.height < height
     }
 
-    try await Eventually.wait(every: Eventually.drawing) { bitmap(of: bench) != nil }
+    try await Eventually.wait(every: Eventually.drawing) {
+      bitmap(of: bench) != nil && !hasRemovedLines(in: bench)
+    }
     #expect(bench.height < height)
+    #expect(bitmap(of: bench) != nil)
     #expect(!hasRemovedLines(in: bench))
   }
 
