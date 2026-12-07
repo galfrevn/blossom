@@ -6,6 +6,10 @@ This file is the one source of the release notes: a release takes the text of it
 
 ## [Unreleased]
 
+### Fixed
+
+- The settings window opens in front of the app you are in, and while it is open Blossom shows in the Dock and in `⌘Tab`, so you can switch back to it. Both go away when you close it.
+
 ## [0.1.0] - 2026-12-05
 
 The first release of Blossom. It runs on Apple silicon with macOS 14 or later. It is signed with a Developer ID and notarized by Apple, so its first launch asks only whether to open an app downloaded from the internet. Most of it was not tried by hand with the real agents; the [roadmap](https://github.com/galfrevn/blossom/blob/main/documentation/roadmap/README.md) says which parts.
