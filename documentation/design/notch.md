@@ -53,4 +53,4 @@ Right-clicking the ear opens a menu that continues the ear downward, as wide as 
 | a hairline | |
 | Quit Blossom | `⌘Q` |
 
-Items are 28 tall with radius 6 at body size. The item under the pointer takes the raised fill. This menu and the command bar are the ways into settings and out of the app from the notch: Blossom has no Dock icon and no menu bar item. While the settings window is open its main menu offers both too.
+Items are 28 tall with radius 6 at body size. The item under the pointer takes the raised fill. This menu and the command bar are the ways into settings and out of the app from the notch: Blossom has no menu bar item, and a Dock icon only while the settings window is open. While that window is open its main menu offers both too.

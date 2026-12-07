@@ -2,11 +2,22 @@ import AppKit
 import SwiftUI
 
 public final class SettingsWindow: NSWindow {
+  private let showAsAnApplication: (Bool) -> Void
   private var lastOtherApplication = SettingsWindow.otherThanBlossom(
     NSWorkspace.shared.frontmostApplication
   )
 
-  public init(title: String, size: CGSize) {
+  public convenience init(title: String, size: CGSize) {
+    self.init(title: title, size: size) { isShown in
+      NSApplication.shared.setActivationPolicy(isShown ? .regular : .accessory)
+      if isShown {
+        NSApplication.shared.activate()
+      }
+    }
+  }
+
+  init(title: String, size: CGSize, showAsAnApplication: @escaping (Bool) -> Void) {
+    self.showAsAnApplication = showAsAnApplication
     super.init(
       contentRect: CGRect(origin: .zero, size: size),
       styleMask: [.titled, .closable, .fullSizeContentView],
@@ -40,14 +51,17 @@ public final class SettingsWindow: NSWindow {
   }
 
   public func open() {
-    NSApplication.shared.activate()
-    makeKeyAndOrderFront(nil)
+    showAsAnApplication(true)
+    orderFrontRegardless()
+    makeKey()
   }
 
   public override func close() {
     let wasVisible = isVisible
     super.close()
-    guard wasVisible, let lastOtherApplication else { return }
+    guard wasVisible else { return }
+    showAsAnApplication(false)
+    guard let lastOtherApplication else { return }
     NSApplication.shared.yieldActivation(to: lastOtherApplication)
     lastOtherApplication.activate()
   }

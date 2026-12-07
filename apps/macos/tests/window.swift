@@ -52,6 +52,29 @@ struct SettingsWindowTests {
     #expect(window.title == "Blossom Settings")
   }
 
+  @Test func itShowsBlossomAsAnApplicationFromOpeningUntilItCloses() {
+    var shown: [Bool] = []
+    let window = SettingsWindow(title: "Blossom Settings", size: size) { shown.append($0) }
+    window.alphaValue = 0
+    window.ignoresMouseEvents = true
+
+    window.close()
+    #expect(shown.isEmpty)
+
+    window.open()
+    window.setFrameOrigin(farFromEveryScreen)
+    #expect(window.isVisible)
+    #expect(shown == [true])
+
+    window.open()
+    #expect(shown == [true, true])
+
+    window.close()
+    window.close()
+    #expect(!window.isVisible)
+    #expect(shown == [true, true, false])
+  }
+
   @Test func itKeepsTheSizeOfTheDesignAndPaintsAllOfItOnceItIsOnScreen() async throws {
     let window = SettingsWindow(title: "Blossom Settings", size: ThemeSizes.settingsWindow)
     let model = SettingsModel(

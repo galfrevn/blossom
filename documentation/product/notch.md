@@ -254,7 +254,9 @@ Built: what the bar lists, in which order, and what running a result does, in th
 
 ## Context menu
 
-Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until something needs you, and Quit Blossom. With the command bar, it is the way into settings and out of the app from the notch: Blossom has no Dock icon and no menu bar item. The main menu offers both too, and it shows only while the settings window is open. Opening Blossom again while it runs, from Spotlight or Finder, opens the settings window: it is the way in when there is no ear to click. *Built choice:* reasoned from how macOS tells a running app that it was opened again, and not tried by hand on a running app.
+Right-clicking the ear offers Settings, Dismiss finished sessions, Hide until something needs you, and Quit Blossom. With the command bar, it is the way into settings and out of the app from the notch: Blossom has no menu bar item, and no Dock icon while the settings window is closed. The main menu offers both too, and it shows only while the settings window is open. Opening Blossom again while it runs, from Spotlight or Finder, opens the settings window: it is the way in when there is no ear to click. *Built choice:* reasoned from how macOS tells a running app that it was opened again, and not tried by hand on a running app.
+
+The settings window comes to the front when it opens, in front of the app the user is in, and while it is open Blossom is an ordinary app: it has a Dock icon and is listed by `⌘Tab`, so the user can leave the window and come back to it. Closing the window takes both away and gives activation back to the last other app. macOS lists in `⌘Tab` only the apps that show in the Dock, which is why the icon comes with it. *Built choice:* the window is ordered to the front even when macOS declines the activation, which it may since macOS 14 for a request from a panel that never activates, such as the context menu of the ear.
 
 Built. Its look is in [../design/notch.md](../design/notch.md).
 
