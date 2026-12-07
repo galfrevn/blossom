@@ -6,6 +6,8 @@ This file is the one source of the release notes: a release takes the text of it
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-06
+
 ### Fixed
 
 - The settings window opens in front of the app you are in, and while it is open Blossom shows in the Dock and in `⌘Tab`, so you can switch back to it. Both go away when you close it.
@@ -75,5 +77,6 @@ The first release of Blossom. It runs on Apple silicon with macOS 14 or later. I
 - Detail can take you to the terminal of a session, with `↩` or the icon of a terminal in its footer: to its tab in Terminal, iTerm2 and Ghostty 1.4.0 or later, to its pane in tmux, Zellij, WezTerm and kitty with remote control on, to the window of its folder in VS Code, Cursor, Windsurf, Antigravity and Zed, and otherwise to the application. The first jump to Terminal, iTerm2 or Ghostty asks for the permission of Automation; without it, the application only comes forward. Sessions of Every agent with hooks says where it runs, Antigravity CLI from the start of each conversation; OpenCode does not. Not tried with real terminals.
 - A session that T3 Code or Orca runs for you says so in its detail, "In T3 Code" or "In Orca", and going to its terminal brings that app forward. Their sessions of Claude Code and Codex show through the hooks of those agents, with nothing more to connect. Written from the source of both apps and not tried with either.
 
-[Unreleased]: https://github.com/galfrevn/blossom/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/galfrevn/blossom/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/galfrevn/blossom/releases/tag/v0.1.1
 [0.1.0]: https://github.com/galfrevn/blossom/releases/tag/v0.1.0
