@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
+import { Reveal } from "@/components/ui/reveal";
 import { documentation } from "@/lib/links";
 import { ActingVisual } from "./acting";
 import { PrivacyVisual } from "./privacy";
@@ -44,17 +45,19 @@ export function FrontierSection() {
   return (
     <section id="frontier" className="bg-surface px-5 py-16">
       <div className="mx-auto w-full max-w-site">
-        <h2 className="mb-8 max-w-[30rem] text-display text-balance text-ink">
-          Open, careful and yours
-        </h2>
-        <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
+        <Reveal className="mb-8">
+          <h2 className="max-w-[30rem] text-display text-balance text-ink">
+            Open, careful and yours
+          </h2>
+        </Reveal>
+        <Reveal step={1} className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
           {principles.map((principle) => (
             <article
               key={principle.title}
               className="group flex flex-col overflow-hidden rounded-card border border-line-subtle bg-card transition-colors hover:border-line"
             >
               <div
-                className={`m-2 mb-0 flex min-h-[17rem] items-center rounded-panel p-5 ${principle.backdrop}`}
+                className={`m-2 mb-0 flex min-h-[20rem] items-center rounded-panel px-5 py-8 ${principle.backdrop}`}
               >
                 {principle.visual}
               </div>
@@ -69,7 +72,7 @@ export function FrontierSection() {
               </div>
             </article>
           ))}
-        </div>
+        </Reveal>
       </div>
     </section>
   );

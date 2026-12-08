@@ -13,6 +13,8 @@ export function NavigationMenu({
   return (
     <NavigationMenuPrimitive.Root
       data-slot="navigation-menu"
+      delayDuration={40}
+      skipDelayDuration={200}
       className={cn("relative flex items-center", className)}
       {...properties}
     >
@@ -83,7 +85,7 @@ export function NavigationMenuContent({
   return (
     <NavigationMenuPrimitive.Content
       data-slot="navigation-menu-content"
-      className={cn("absolute top-0 left-0 p-2 text-small", className)}
+      className={cn("absolute top-0 left-0 p-3 text-small", className)}
       {...properties}
     />
   );

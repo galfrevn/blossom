@@ -21,7 +21,7 @@ const topLevel =
 function PanelItem({ link }: { link: MenuLink }) {
   const Icon = link.icon;
   return (
-    <NavigationMenuLink asChild className="items-center gap-3 p-2">
+    <NavigationMenuLink asChild className="items-center gap-3 px-3 py-2.5">
       <Link href={link.href}>
         <span className="grid size-8 shrink-0 place-items-center rounded-card border border-line text-ink">
           <Icon aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -39,7 +39,7 @@ function DownloadCard() {
   return (
     <NavigationMenuLink
       asChild
-      className="w-40 flex-col items-start justify-between gap-3 bg-accent p-3 text-surface hover:bg-accent-hover hover:text-surface focus-visible:bg-accent-hover focus-visible:text-surface"
+      className="w-44 flex-col items-start justify-between gap-3 bg-accent p-4 text-surface hover:bg-accent-hover hover:text-surface focus-visible:bg-accent-hover focus-visible:text-surface"
     >
       <Link href="/download">
         <Image
@@ -64,7 +64,7 @@ function DownloadCard() {
 
 function ContributeStrip() {
   return (
-    <div className="col-span-2 mt-1 flex items-center justify-between gap-6 border-t border-line-soft px-2 pt-2.5 pb-0.5 text-ink-secondary">
+    <div className="col-span-2 mt-1 flex items-center justify-between gap-6 border-t border-line-soft px-3 pt-3 pb-1 text-ink-secondary">
       <span>Open source, MIT</span>
       <NavigationMenuLink asChild className="gap-1 p-0 font-medium text-ink hover:bg-transparent">
         <Link href={documentation("contributing.md")}>
@@ -90,8 +90,8 @@ export function DesktopMenu() {
             <NavigationMenuItem key={entry.label}>
               <NavigationMenuTrigger>{entry.label}</NavigationMenuTrigger>
               <NavigationMenuContent>
-                <div className="flex gap-2">
-                  <ul className="grid grid-cols-[auto_auto] content-start gap-1 whitespace-nowrap">
+                <div className="flex gap-3">
+                  <ul className="grid grid-cols-[auto_auto] content-start gap-1.5 whitespace-nowrap">
                     {entry.links.map((link) => (
                       <li key={link.label}>
                         <PanelItem link={link} />

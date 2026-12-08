@@ -52,6 +52,7 @@ const configuration: NextConfig = {
   productionBrowserSourceMaps: true,
   images: {
     formats: ["image/avif", "image/webp"],
+    qualities: [75, 90],
   },
   turbopack: {
     rules: {

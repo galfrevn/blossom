@@ -1,4 +1,5 @@
 import { Hydrated } from "@/components/ui/hydrated";
+import { Reveal } from "@/components/ui/reveal";
 import { Logo } from "@/components/ui/logo";
 import { agents } from "@/lib/data/adapters";
 import { checkIncludedAdapters } from "@/lib/data/included";
@@ -30,19 +31,21 @@ function Row({ isCopy }: { isCopy: boolean }) {
 export function LogosSection() {
   return (
     <section id="logos" aria-labelledby="logos-title" className="bg-surface pt-2 pb-12">
-      <div className="mx-auto mb-6 w-full max-w-site px-5 text-center">
+      <Reveal className="mx-auto mb-6 w-full max-w-site px-5 text-center">
         <h2 id="logos-title" className="text-small text-ink">
           Works with {agents.length} coding agents, and any other through an adapter
         </h2>
-      </div>
-      <div data-slot="marquee-track" className="mx-auto w-full max-w-site overflow-hidden">
-        <div data-slot="marquee" className="flex w-max">
-          <Row isCopy={false} />
-          <Hydrated>
-            <Row isCopy />
-          </Hydrated>
+      </Reveal>
+      <Reveal step={1}>
+        <div data-slot="marquee-track" className="mx-auto w-full max-w-site overflow-hidden">
+          <div data-slot="marquee" className="flex w-max">
+            <Row isCopy={false} />
+            <Hydrated>
+              <Row isCopy />
+            </Hydrated>
+          </div>
         </div>
-      </div>
+      </Reveal>
     </section>
   );
 }

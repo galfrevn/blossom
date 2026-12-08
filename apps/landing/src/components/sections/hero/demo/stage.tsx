@@ -69,7 +69,7 @@ export function HeroDemo() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="rounded-notch bg-black p-2 sm:p-3">
+      <div data-surface="dark" className="rounded-notch bg-black p-2 sm:p-3">
         <div
           ref={stage}
           className="relative min-h-[520px] overflow-hidden rounded-card bg-sand sm:min-h-[600px] lg:min-h-[680px]"

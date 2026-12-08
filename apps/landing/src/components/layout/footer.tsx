@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ButtonLink } from "@/components/ui/button";
 import { Mark } from "@/components/ui/mark";
+import { Reveal } from "@/components/ui/reveal";
 import { repository } from "@/lib/links";
 import { author } from "@/lib/seo/site";
 import { FooterColumn } from "./column";
@@ -78,12 +79,32 @@ export function Footer() {
           </p>
         </div>
       </div>
-      <p
-        aria-hidden="true"
-        className="pointer-events-none mx-auto -mb-[0.22em] max-w-site text-center font-display text-wordmark leading-none tracking-tighter text-transparent select-none bg-riding bg-cover bg-center bg-clip-text"
-      >
-        blossom
-      </p>
+      <div className="relative isolate -mx-5 mt-14 aspect-[1900/680] min-h-64">
+        <Image
+          src="/art/closing.webp"
+          alt=""
+          fill
+          quality={90}
+          sizes="100vw"
+          className="-z-1 object-cover object-bottom"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[30%] bg-linear-to-b from-surface via-surface/50 to-transparent"
+        />
+        <Reveal
+          step={2}
+          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+        >
+          <p
+            aria-hidden="true"
+            className="flex items-center justify-center gap-[0.2em] font-display text-wordmark leading-none text-accent/40 select-none"
+          >
+            <Mark className="size-[0.7em] shrink-0" />
+            blossom
+          </p>
+        </Reveal>
+      </div>
     </footer>
   );
 }

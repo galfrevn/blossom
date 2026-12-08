@@ -40,7 +40,7 @@ export function AccordionTrigger({
         {children}
         <ChevronDown
           aria-hidden="true"
-          className="size-4 shrink-0 text-ink-secondary transition-transform group-data-[state=open]:rotate-180"
+          className="size-4 shrink-0 text-ink-secondary transition-transform duration-[260ms] ease-inout group-data-[state=open]:rotate-180"
         />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
@@ -53,12 +53,12 @@ export function AccordionContent({
   ...properties
 }: ComponentProps<typeof AccordionPrimitive.Content>) {
   return (
-    <AccordionPrimitive.Content
-      data-slot="accordion-content"
-      className="overflow-hidden data-[state=closed]:hidden"
-      {...properties}
-    >
-      <div className={className}>{children}</div>
+    <AccordionPrimitive.Content data-slot="accordion-content" {...properties}>
+      <div>
+        <div className="min-h-0 overflow-hidden">
+          <div className={className}>{children}</div>
+        </div>
+      </div>
     </AccordionPrimitive.Content>
   );
 }

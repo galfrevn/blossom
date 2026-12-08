@@ -1,4 +1,5 @@
 import { ButtonLink } from "@/components/ui/button";
+import { Reveal } from "@/components/ui/reveal";
 import { Command } from "@/components/ui/command";
 import { documentation } from "@/lib/links";
 import { brewInstallCommand } from "../download/data";
@@ -20,15 +21,15 @@ export function ShowcaseSection() {
   return (
     <section id="product" className="bg-surface px-5 py-16">
       <div className="mx-auto w-full max-w-site">
-        <div className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+        <Reveal className="mb-8 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
           <h2 className="max-w-[30rem] text-display text-balance text-ink">
             Your agents work. You stay in flow.
           </h2>
           <p className="max-w-[26rem] text-body text-ink-secondary">
             Everything below is live. Click, toggle and press the keys: it is how Blossom feels.
           </p>
-        </div>
-        <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-5">
+        </Reveal>
+        <Reveal step={1} className="grid grid-cols-1 gap-2.5 lg:grid-cols-5">
           <Card
             identifier="requests"
             className="lg:col-span-3"
@@ -71,7 +72,7 @@ export function ShowcaseSection() {
           >
             <PluginsVisual />
           </Card>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

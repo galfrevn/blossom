@@ -1,9 +1,12 @@
+import { Suspense } from "react";
+import { RepositoryStars } from "@/components/layout/stars";
 import { ButtonLink } from "@/components/ui/button";
+import type { Release } from "@/lib/github";
 import { repository } from "@/lib/links";
 import { Headline } from "@/components/ui/headline";
 import { HeroDemo } from "./demo/stage";
 
-export function HeroSection() {
+export function HeroSection({ release }: { release: Release | undefined }) {
   return (
     <section className="bg-surface px-5 pt-24 pb-16 lg:pt-28">
       <div className="mx-auto w-full max-w-site">
@@ -16,7 +19,7 @@ export function HeroSection() {
             Claude Code, Codex and 25 more agents, answered from the notch.
           </p>
           <div className="flex animate-rise-later flex-wrap items-center gap-2.5">
-            <ButtonLink href="/download" variant="download">
+            <ButtonLink href={release?.archive?.url ?? "/download"} variant="download">
               Download for macOS
               <span data-slot="download-glyph" aria-hidden="true">
                 ⤓
@@ -24,11 +27,15 @@ export function HeroSection() {
             </ButtonLink>
             <ButtonLink href={repository} variant="secondary" external>
               Star on GitHub
-              <span aria-hidden="true">→</span>
+              <Suspense fallback={null}>
+                <RepositoryStars />
+              </Suspense>
             </ButtonLink>
           </div>
         </div>
-        <HeroDemo />
+        <div className="animate-rise-last">
+          <HeroDemo />
+        </div>
       </div>
     </section>
   );

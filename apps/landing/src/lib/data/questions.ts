@@ -8,41 +8,34 @@ export type Question = {
 
 const featuredNames = agents.slice(0, 5).map((agent) => agent.name);
 
-function releaseQuestion(release: Release | undefined): Question {
+function installQuestion(release: Release | undefined): Question {
   return {
-    question: "Is Blossom released yet?",
+    question: "How do I install it and connect my agent?",
     answer: release
-      ? `Yes. Blossom ${release.version} came out on ${releaseDate(release)}. Install it with Homebrew or from the download page, and it keeps itself up to date.`
-      : "Not yet. Blossom is in pre-release, and for now it is built from source. Once the first version is out, you install it with Homebrew or from the download page, and it keeps itself up to date.",
+      ? `Install Blossom ${release.version}, released on ${releaseDate(release)}, with Homebrew or from the download page. Then connect each agent with one click.`
+      : "Blossom is in pre-release and is built from source for now. Once the first version is out, you install it with Homebrew or from the download page, then connect each agent with one click.",
   };
 }
 
 export function questionsFor(release: Release | undefined): readonly Question[] {
   return [
     {
-      question: "What is Blossom?",
-      answer:
-        "Blossom is a free Mac app that turns the MacBook notch into a control center for your AI coding agents. It shows every session at a glance, tells you when one is done, fails or needs you, and, for the agents that allow it, lets you answer their requests without leaving your editor.",
-    },
-    releaseQuestion(release),
-    {
-      question: "Which coding agents does Blossom work with?",
-      answer: `${featuredNames.join(", ")} and ${agents.length - featuredNames.length} more, each connected with one click. Some have been tried more than others; the guide of each agent says how far.`,
+      question: "What is Blossom and which agents does it work with?",
+      answer: `Blossom turns the MacBook notch into a control center for your AI coding agents: ${featuredNames.join(", ")} and ${agents.length - featuredNames.length} more.`,
     },
     {
-      question: "Is Blossom free, and does it collect data?",
-      answer:
-        "Blossom is free and open source under the MIT license. It has no account and no telemetry: what your agents do stays on your Mac.",
+      question: "Is Blossom free and open source?",
+      answer: "Yes. It is free, with no account, and open source under the MIT license.",
     },
     {
-      question: "Does Blossom work on a Mac without a notch?",
-      answer:
-        "Yes. On a screen without a notch, such as an external display, Blossom draws one at the top of the screen and works the same. It needs a Mac with Apple silicon and macOS 14 or later.",
+      question: "Does my code leave my Mac?",
+      answer: "No. Blossom has no telemetry, and what your agents do stays on your Mac.",
     },
     {
-      question: "Is there a version for Linux or Windows?",
+      question: "What do I need to run it?",
       answer:
-        "It is in development. Blossom runs on macOS today, and the heart of the app is shared by every platform, so Linux and Windows get the same features rather than a rewrite.",
+        "A Mac with Apple silicon and macOS 14 or later. A notch is not required: on a screen without one, Blossom draws its own.",
     },
+    installQuestion(release),
   ];
 }

@@ -61,6 +61,7 @@ export function ButtonLink({
 }: ButtonLinkProps) {
   const resolvedSize = size ?? (variant === "tertiary" ? "plain" : "default");
   const classes = `inline-flex items-center justify-center gap-1.5 ${variants[variant]} ${sizes[resolvedSize]} ${className}`;
+  const surface = variant === "primary" || variant === "download" ? "dark" : undefined;
   const content = (
     <>
       {variant === "download" ? <Pixels /> : null}
@@ -74,6 +75,7 @@ export function ButtonLink({
         href={href}
         target={external ? "_blank" : undefined}
         rel={external ? "noopener noreferrer" : undefined}
+        data-surface={surface}
         className={classes}
       >
         {content}
@@ -82,7 +84,7 @@ export function ButtonLink({
   }
 
   return (
-    <Link href={href} className={classes}>
+    <Link href={href} data-surface={surface} className={classes}>
       {content}
     </Link>
   );
